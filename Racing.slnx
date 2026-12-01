@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="game/Racing.Game.csproj" />
+  <Project Path="src/Racing.Core/Racing.Core.csproj" />
+</Solution>
