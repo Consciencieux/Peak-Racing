@@ -1,0 +1,9 @@
+# Godot imports and generated C# build output
+.godot/
+.mono/
+**/bin/
+**/obj/
+.vs/
+.idea/
+dist/
+.DS_Store

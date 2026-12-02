@@ -1,0 +1,53 @@
+# 仓库结构
+
+```text
+Peak-Racing/
+├── game/                        Godot 工程
+│   ├── project.godot            主场景、渲染与物理设置
+│   ├── Racing.Game.csproj       游戏脚本项目，引用 Racing.Core
+│   ├── export_presets.cfg       桌面导出预设
+│   ├── app/                     Main.tscn、主菜单、设置与结算
+│   ├── input/                   键盘与手柄映射
+│   ├── racing/                  发车、电脑车手、视角与仪表
+│   ├── tracks/                  赛道生成、路面网格与碰撞体
+│   ├── vehicles/                车辆装配、驾驶输入与状态读取
+│   ├── addons/gevp/             比赛实际使用的车辆物理
+│   │   ├── scenes/              simcade 车型预设与引擎声场景
+│   │   ├── scripts/             车身、车轮与引擎声脚本
+│   │   └── sounds/              引擎采样
+│   └── persistence/             本地设置、成绩与备份
+├── src/Racing.Core/             可独立于 Godot 运行的 C# 规则库
+│   ├── AI/                      走线曲率与弯前制动
+│   ├── Driving/                 驾驶指令和车辆状态
+│   ├── Racing/                  检查点、圈速与排名
+│   └── Tracks/                  闭合中心线、距离与投影
+├── third_party/speed-dreams/    Speed Dreams 许可证原文
+├── docs/                        驾驶说明、游戏架构与仓库结构
+├── Racing.slnx                  C# 解决方案
+├── global.json                  .NET SDK 选择
+├── README.md                    项目入口
+├── AGENTS.md                    开发约定
+├── CONTRIBUTING.md              构建和桌面导出
+├── TODO.md                      开发待办
+└── LICENSE                      项目许可证
+```
+
+## 源码位置
+
+| 要修改的内容 | 入口 |
+| --- | --- |
+| 主菜单、驾驶设置、结果页 | [GameRoot.cs](../game/app/GameRoot.cs) |
+| 默认键位、手柄轴和死区 | [InputBindings.cs](../game/input/InputBindings.cs) |
+| 比赛模式、圈数与默认辅助 | [RaceOptions.cs](../game/racing/RaceOptions.cs) |
+| 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) |
+| 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
+| 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
+| 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |
+| 赛道轮廓、道路宽度、草地与碰撞体 | [CircuitFactory.cs](../game/tracks/CircuitFactory.cs) |
+| 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs) · [VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
+| 当前使用的车型与调校 | [simcade_car.tscn](../game/addons/gevp/scenes/simcade_car.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
+| 赛道投影、弯速规划、计时与排名 | [Racing.Core](../src/Racing.Core/) |
+| 本地成绩和设置的读写 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot) · [export_presets.cfg](../game/export_presets.cfg) |
+
+[游戏架构](ARCHITECTURE.md) · [构建与导出](../CONTRIBUTING.md) · [项目首页](../README.md)

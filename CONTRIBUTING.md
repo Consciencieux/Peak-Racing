@@ -1,0 +1,40 @@
+# 构建与导出
+
+## Godot 和 .NET
+
+场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。[global.json](global.json) · [Racing.Game.csproj](game/Racing.Game.csproj)
+
+在仓库根目录确认终端选中了哪个 SDK。
+
+```sh
+dotnet --list-sdks
+dotnet --version
+```
+
+如果 VS Code 提示找不到 `dotnet`，在集成终端运行 `command -v dotnet`。通过 macOS 官方安装包装好后，可以直接运行 `/usr/local/share/dotnet/dotnet --info` 确认 SDK 路径。将该目录加入 VS Code 启动时的 PATH，再退出并重新打开编辑器。
+
+## 构建与启动
+
+在仓库根目录运行以下命令。首次构建会还原 NuGet 依赖。
+
+```sh
+dotnet build Racing.slnx
+godot --headless --path game --editor --import
+godot --path game
+```
+
+这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。
+
+## 桌面导出
+
+安装与编辑器版本匹配的 Mono 导出模板。以下命令在仓库根目录执行，导出的文件路径相对于 `game/`。
+
+```sh
+mkdir -p dist/windows dist/linux dist/macos
+godot --headless --path game --editor --import
+godot --headless --path game --export-release "Windows x64" "../dist/windows/Peak Racing.exe"
+godot --headless --path game --export-release "Linux x64" ../dist/linux/PeakRacing.x86_64
+godot --headless --path game --export-release "macOS" ../dist/macos/PeakRacing.zip
+```
+
+Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。macOS 生成包含 Apple Silicon 与 Intel 架构的 ZIP，使用临时签名供本地开发。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html)
