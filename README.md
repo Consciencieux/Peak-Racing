@@ -21,4 +21,4 @@ dotnet build Racing.slnx
 | [仓库结构](docs/STRUCTURE.md) | 目录树和源码位置 |
 | [开发约定](AGENTS.md) | 分支、依赖与项目内的开发约定 |
 | [待办](TODO.md) | 尚未完成的工作 |
-| [项目许可证](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md) | 游戏、车辆和素材的来源与许可 |
+| [项目许可证](LICENSE) · [third_party](third_party/) | 许可证原文 |

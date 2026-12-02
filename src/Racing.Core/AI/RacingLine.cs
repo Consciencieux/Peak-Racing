@@ -16,7 +16,10 @@ public readonly record struct RacingLimits(float LateralAcceleration, float Brak
 
 public readonly record struct LineSample(Vector3 Forward, float Curvature, float Speed);
 
-// Adapted from the closed-lane speed propagation in Speed Dreams Simplix (GPL-2.0-or-later).
+// Closed-lane braking adapted from Speed Dreams Simplix for a flat circuit.
+// Upstream: unitlane.cpp and unitfixcarparam.cpp at e98535c5 (GPL-2.0-or-later).
+// Copyright (C) 2006–2014 Wolf-Dieter Beelitz, 2000 Eric Espie,
+// 2002–2004 Bernhard Wymann and 2006–2007 Tim Foden.
 public sealed class RacingLine
 {
     private readonly LineSample[] samples;

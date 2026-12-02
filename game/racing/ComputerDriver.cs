@@ -19,8 +19,10 @@ internal readonly record struct TrafficCar(TrackProjection Track, float Speed, f
     }
 }
 
-// Flat-track adaptation of Speed Dreams Simplix (GPL-2.0-or-later).
-// Steering, braking and lane changes follow unitdriver.cpp. See THIRD_PARTY_NOTICES.md.
+// Steering, braking and lane changes adapted from Speed Dreams Simplix for a flat circuit.
+// Upstream: unitdriver.cpp, unitopponent.cpp and unitcollision.cpp at e98535c5 (GPL-2.0-or-later).
+// Copyright (C) 2006–2014 Wolf-Dieter Beelitz, 2000 Eric Espie,
+// 2002–2004 Bernhard Wymann and 2006–2007 Tim Foden.
 internal sealed class ComputerDriver
 {
     private const float PreviewBase = 5;

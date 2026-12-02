@@ -455,6 +455,7 @@ gear_ratios = Array[float]([3.01, 2.07, 1.43, 1.0, 0.84, 0.5])
 final_drive = 3.45
 reverse_ratio = 3.28
 shift_time = 0.25
+variable_torque_split = true
 front_variable_split = 0.5
 vehicle_mass = 1746.0
 front_weight_distribution = 0.514

@@ -8,13 +8,13 @@ Godot 启动 `Main.tscn` 后，`GameRoot` 读档并打开主菜单。进入比�
 
 键盘、手柄和电脑车手都产生同一种 `DriverCommand`，包含转向、油门、制动、手刹、离合和换挡。`VehicleHandle` 将输入交给车身脚本，并读取车速、挡位和转速。所有参赛车都由 `VehicleFactory` 实例化同一个 simcade 场景。[驾驶指令](../src/Racing.Core/Driving/DriverCommand.cs) · [车辆入口](../game/vehicles/VehicleFactory.cs)
 
-Jolt 每秒更新 120 次刚体。轮胎、悬挂、传动和驾驶辅助使用 Godot Easy Vehicle Physics 的 simcade 预设。车轮用射线识别接触面，分别读取 `Road`（柏油）、`Dirt`（路肩）和 `Grass`（草地）的摩擦参数。[物理设置](../game/project.godot) · [车辆预设](../game/addons/gevp/scenes/simcade_car.tscn) · [车轮模型](../game/addons/gevp/scripts/wheel.gd)
+Jolt 每秒更新 120 次刚体。轮胎、悬挂、传动和驾驶辅助以 Godot Easy Vehicle Physics 的 simcade 预设为基础。车辆平时由后轮驱动，加速打滑时沿用 arcade 预设的可变扭矩分配，逐步把部分驱动力分给前轮。车轮用射线识别接触面，分别读取 `Road`（柏油）、`Dirt`（路肩）和 `Grass`（草地）的摩擦参数。[物理设置](../game/project.godot) · [车辆预设](../game/addons/gevp/scenes/simcade_car.tscn) · [GEVP 上游预设](https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics/tree/c392257f54f6ca537dc10bc5badad0c060f18982/addons/gevp/scenes) · [车轮模型](../game/addons/gevp/scripts/wheel.gd)
 
 ## 电脑车手
 
 电脑车手按 Speed Dreams 的 Simplix 适配测试环道。赛道提供中、左、右三条走线，每条线按自己的曲率算弯速，并把弯前制动距离沿走线向前一段段推算。制动模型用 GEVP 的轮胎抓地、制动扭矩和空气阻力估算。弯中转向已经用掉的横向抓地，从可用制动能力中扣除。[走线和速度](../src/Racing.Core/AI/RacingLine.cs) · [车辆能力](../game/addons/gevp/scripts/vehicle.gd)
 
-前方车流限制目标速度，车手根据附近车辆的位置和速度判断哪条线路有空间。变线时，转向和弯速同时在两条线之间过渡。转向根据前方走线、横向偏差和车身横摆计算。电脑车手以车轮转角为目标，仍受车型的转向速率和最大转角约束。玩家使用 GEVP 的侧滑和反打辅助。[电脑车手](../game/racing/ComputerDriver.cs) · [Simplix 源码与版权](../THIRD_PARTY_NOTICES.md)
+前方车流限制目标速度，车手根据附近车辆的位置和速度判断哪条线路有空间。变线时，转向和弯速同时在两条线之间过渡。转向根据前方走线、横向偏差和车身横摆计算。电脑车手以车轮转角为目标，仍受车型的转向速率和最大转角约束。玩家使用 GEVP 的侧滑和反打辅助。[电脑车手](../game/racing/ComputerDriver.cs) · [Simplix 上游源码](https://github.com/argos-research/speed-dreams/tree/e98535c568ca4d7079327a21129f9edf89e4207f/src/drivers/simplix/src)
 
 ## 赛道与计时
 

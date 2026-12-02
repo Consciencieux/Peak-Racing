@@ -21,6 +21,7 @@ Peak-Racing/
 │   ├── Driving/                 驾驶指令和车辆状态
 │   ├── Racing/                  检查点、圈速与排名
 │   └── Tracks/                  闭合中心线、距离与投影
+├── third_party/speed-dreams/    Speed Dreams 许可证原文
 ├── docs/                        驾驶说明、游戏架构与仓库结构
 ├── Racing.slnx                  C# 解决方案
 ├── global.json                  .NET SDK 选择
@@ -28,8 +29,7 @@ Peak-Racing/
 ├── AGENTS.md                    开发约定
 ├── CONTRIBUTING.md              构建和桌面导出
 ├── TODO.md                      开发待办
-├── LICENSE                      项目许可证
-└── THIRD_PARTY_NOTICES.md       第三方组件与素材来源
+└── LICENSE                      项目许可证
 ```
 
 ## 源码位置
