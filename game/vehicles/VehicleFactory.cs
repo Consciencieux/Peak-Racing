@@ -14,7 +14,6 @@ public static class VehicleFactory
         body.ContactMonitor = true;
         body.MaxContactsReported = 8;
         body.Transform = pose;
-        body.Set("arcade_pedals", isPlayer);
         var visual = body.GetNode<VehicleVisual>("Visual");
         if (isPlayer) visual.UsePlayerRenderLayer();
         parent.AddChild(body);

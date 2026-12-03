@@ -10,6 +10,7 @@ public partial class RaceHud : CanvasLayer
     private readonly Action resumeRace;
     private readonly Action leaveRace;
     private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!, statusLabel = null!;
+    private Label brakeAssistLabel = null!;
     private ColorRect pausePanel = null!;
     private Button resumeButton = null!;
 
@@ -36,6 +37,8 @@ public partial class RaceHud : CanvasLayer
         timing.AddChild(positionLabel);
         timing.AddChild(timeLabel);
         timing.AddChild(statusLabel);
+        brakeAssistLabel = HudLabel(18);
+        timing.AddChild(brakeAssistLabel);
 
         speedLabel = HudLabel(30);
         speedLabel.HorizontalAlignment = HorizontalAlignment.Right;
@@ -78,8 +81,10 @@ public partial class RaceHud : CanvasLayer
     }
 
     public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed,
-        string? alert, bool inCockpit)
+        string? alert, bool inCockpit, string? brakingNotice)
     {
+        brakeAssistLabel.Visible = brakingNotice != null;
+        if (brakingNotice != null) brakeAssistLabel.Text = brakingNotice;
         speedLabel.Visible = !inCockpit;
         if (speedLabel.Visible)
         {

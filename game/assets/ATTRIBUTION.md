@@ -10,10 +10,8 @@
 - 固定下载：https://tevy.dev/models/supercar/v2/lod1.glb
 - 许可：CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/）
 - 原始规格：约 44,632 三角面；材质含 `paint`、玻璃、内饰与车灯；独立 `wheel_*` / `steer_*` 节点
-- 入库文件：`vehicles/road_gt/road_gt.glb`、`vehicles/road_gt/preview.webp`
+- 模型：`vehicles/road_gt/road_gt.glb`
 - 改动：解码 `EXT_meshopt_compression` 与 `KHR_texture_basisu`（KTX2 → PNG/JPEG），使 Godot 4.7.2 可导入；在 Blender 中绕竖直轴旋转，使 Godot 前方为 `-Z`、上方为 `+Y`；保持米制与根缩放 `(1,1,1)`；车漆材质名保持 `paint`
-
-原先计划的 Sketchfab `SKYLINE_R32_IMPROVED`（CC BY）因下载需要登录而未采用。
 
 入库贴图按原始通道顺序修正了转换时对调的红蓝通道。车型资源单独定义车漆、玻璃和灯罩材质，倒车灯装在 Road GT 场景上。车身、内饰和轮组沿用原模型。[车型场景](../vehicles/cars/road_gt.tscn)
 

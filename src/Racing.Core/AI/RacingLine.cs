@@ -5,6 +5,9 @@ namespace Racing.Core.AI;
 
 public readonly record struct RacingLimits(float LateralAcceleration, float Braking, float Drag, float TopSpeed)
 {
+    public float CornerSpeed(float curvature) =>
+        Math.Min(TopSpeed, MathF.Sqrt(LateralAcceleration / Math.Abs(curvature)));
+
     public float BrakingAt(float speed, float curvature)
     {
         // Simplix CalcBraking, reduced to a flat track without downforce.
@@ -22,14 +25,17 @@ public readonly record struct LineSample(Vector3 Forward, float Curvature, float
 // 2002–2004 Bernhard Wymann and 2006–2007 Tim Foden.
 public sealed class RacingLine
 {
+    public static float PreviewDistance(float speed) => 5f + speed * 0.2f;
     private readonly LineSample[] samples;
     private readonly float length;
     private readonly float step;
     public float Offset { get; }
+    public RacingLimits Limits { get; }
 
     public RacingLine(LoopTrack track, float offset, RacingLimits limits)
     {
         Offset = offset;
+        Limits = limits;
         length = track.Length;
         step = length / track.Count;
         samples = new LineSample[track.Count];
@@ -51,7 +57,7 @@ public sealed class RacingLine
             Vector3 chord = next - previous;
             float curvature = -2 * Vector3.Cross(incoming, outgoing).Y /
                 (incoming.Length() * outgoing.Length() * chord.Length());
-            float speed = Math.Min(limits.TopSpeed, MathF.Sqrt(limits.LateralAcceleration / Math.Abs(curvature)));
+            float speed = limits.CornerSpeed(curvature);
             samples[i] = new LineSample(Vector3.Normalize(chord), curvature, speed);
         }
 

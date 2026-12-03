@@ -45,8 +45,8 @@ Peak-Racing/
 | --- | --- |
 | 主菜单、驾驶设置、结果页 | [GameRoot.cs](../game/app/GameRoot.cs) |
 | 默认键位、手柄轴和死区 | [InputBindings.cs](../game/input/InputBindings.cs) |
-| 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs) |
-| 玩家转向映射 | [SteeringController.cs](../src/Racing.Core/Driving/SteeringController.cs) |
+| 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs) · [HumanSteer.cs](../src/Racing.Core/Driving/HumanSteer.cs) |
+| 转向辅助曲线、前轮执行器和换挡 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
 | 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) · [RaceOptions.cs](../game/racing/RaceOptions.cs) |
 | 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
 | 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
@@ -63,5 +63,3 @@ Peak-Racing/
 | 赛道投影、弯速规划、计时与排名 | [Racing.Core](../src/Racing.Core/) |
 | 本地成绩和设置的读写 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
 | 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot) · [export_presets.cfg](../game/export_presets.cfg) |
-
-[游戏架构](ARCHITECTURE.md) · [构建与导出](../CONTRIBUTING.md) · [项目首页](../README.md)

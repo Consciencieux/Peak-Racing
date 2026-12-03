@@ -62,7 +62,8 @@ public partial class RaceSession : Node3D
             var pose = new Transform3D(Basis.LookingAt(forward, Vector3.Up), position);
 
             var car = VehicleFactory.Create(this, id, pose, colors[index], player);
-            car.SetAssists(!player || options.Automatic, !player || options.Abs, !player || options.TractionControl, !player || options.StabilityControl);
+            car.SteeringAssist = options.SteeringAssist;
+            car.SetAssists(options.Automatic, options.Abs, options.TractionControl, options.StabilityControl);
             car.ApplyInput(new DriverCommand(0, 0, 0, 1));
             cars.Add(car);
             projections[index] = track.Project(TrackCoordinates.ToNumerics(position));
@@ -108,7 +109,6 @@ public partial class RaceSession : Node3D
     public override void _Notification(int what)
     {
         if (what != NotificationApplicationFocusOut) return;
-        ResetPlayerControl();
         if (IsInsideTree() && hud != null && !finished)
             SetPaused(true);
     }
@@ -200,7 +200,7 @@ public partial class RaceSession : Node3D
         if (wrongWaySeconds >= WrongWaySeconds) alert = alert == null ? "逆行" : alert + "\n逆行";
         if (player.Finished) alert = "正在结算";
         hud.ShowRace(car.ReadState(), player, rules.PositionOf(PlayerId), cars.Count, countdown, rules.Elapsed, alert,
-            cameraMode == DrivingView.Cockpit);
+            cameraMode == DrivingView.Cockpit, brakingNotice);
     }
 
     private void ExitRace()
@@ -213,6 +213,7 @@ public partial class RaceSession : Node3D
 
     private void SetPaused(bool paused)
     {
+        if (paused) playerInput.Reset();
         GetTree().Paused = paused;
         hud.ShowPause(paused);
     }

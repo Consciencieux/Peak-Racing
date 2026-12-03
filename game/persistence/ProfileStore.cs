@@ -15,16 +15,17 @@ public sealed class LapRecords
 public sealed class PlayerProfile
 {
     public const float DefaultSteeringDeadzone = 0.18f;
-    public const float DefaultSteeringResponse = 1.0f;
 
     public bool Fullscreen { get; set; }
     public bool Automatic { get; set; } = true;
     public bool Abs { get; set; } = true;
     public bool TractionControl { get; set; } = true;
+    public bool SteeringAssist { get; set; } = true;
+    public bool CornerBraking { get; set; } = true;
+    public bool BrakingIndicator { get; set; } = true;
     public bool StabilityControl { get; set; } = true;
     public float Volume { get; set; } = 0.8f;
     public float SteeringDeadzone { get; set; } = DefaultSteeringDeadzone;
-    public float SteeringResponse { get; set; } = DefaultSteeringResponse;
     [JsonRequired] public Dictionary<string, BindingOverride> ControlOverrides { get; set; } = new();
     public Dictionary<string, LapRecords> CircuitRecords { get; set; } = new();
 
@@ -49,7 +50,6 @@ public sealed class PlayerProfile
     public bool IsValid() =>
         Volume is >= 0 and <= 1 &&
         SteeringDeadzone is >= 0 and <= 0.4f &&
-        SteeringResponse is >= 0.5f and <= 2 &&
         CircuitRecords is not null && CircuitRecords.Values.All(records =>
             records is not null && IsLapTime(records.QuickRace) && IsLapTime(records.TimeTrial)) &&
         InputBindings.AreValidOverrides(ControlOverrides);

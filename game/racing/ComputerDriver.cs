@@ -25,8 +25,6 @@ internal readonly record struct TrafficCar(TrackProjection Track, float Speed, f
 // 2002–2004 Bernhard Wymann and 2006–2007 Tim Foden.
 internal sealed class ComputerDriver
 {
-    private const float PreviewBase = 5;
-    private const float PreviewTime = 0.2f;
     private const float SlowSpeed = 5;
     private const float StoppedSpeed = 1;
     private const float LengthMargin = 3;
@@ -38,7 +36,7 @@ internal sealed class ComputerDriver
     private const float StalledMotion = 0.3f;
     private const float MotionHistorySeconds = 128 * RobotStep;
     private const float ReverseSeconds = 90 * RobotStep;
-    internal const float MaxBrake = 0.85f;
+
 
     private enum Recovery { Driving, Reverse, SelectForward }
 
@@ -48,22 +46,25 @@ internal sealed class ComputerDriver
     private readonly RacingLimits limits;
     private readonly float edgeOffset;
     private readonly float lateralAcceleration;
+    private readonly bool manualGears;
     private RacingLine target;
     private float lineOffset;
     private float offsetSpeed;
-    private float previousBrakeError;
+    private readonly SpeedController pedals = new();
     private readonly Vector2[] motionHistory = new Vector2[Mathf.CeilToInt(MotionHistorySeconds * Engine.PhysicsTicksPerSecond)];
     private int motionSamples;
     private int nextMotionSample;
     private float reverseTime;
     private Recovery recovery;
 
-    public ComputerDriver(LoopTrack track, RacingLine center, RacingLine left, RacingLine right, RacingLimits limits, float gridOffset)
+    public ComputerDriver(LoopTrack track, RacingLine center, RacingLine left, RacingLine right, RacingLimits limits,
+        float gridOffset, bool manualGears)
     {
         this.center = center;
         this.left = left;
         this.right = right;
         this.limits = limits;
+        this.manualGears = manualGears;
         edgeOffset = right.Offset;
         float halfRoad = track.Width / 2;
         // Simplix Runaround expresses lateral acceleration in lane fractions per robot step squared.
@@ -80,7 +81,7 @@ internal sealed class ComputerDriver
         target = center;
         lineOffset = Math.Clamp(lateral, left.Offset, right.Offset);
         offsetSpeed = 0;
-        previousBrakeError = 0;
+        pedals.Reset();
     }
 
     public DriverCommand Drive(LoopTrack track, VehicleHandle car, TrafficCar[] field, int index, float delta, bool finished)
@@ -90,7 +91,7 @@ internal sealed class ComputerDriver
             return recoveryCommand;
 
         float speed = Math.Max(0, own.Speed);
-        float preview = PreviewBase + speed * PreviewTime;
+        float preview = RacingLine.PreviewDistance(speed);
         float stopDistance = speed * speed / (2 * limits.Braking);
         float horizon = (preview + stopDistance) / Math.Max(speed, SlowSpeed);
         int threat = FindTraffic(track, field, index, target.Offset, horizon);
@@ -117,7 +118,9 @@ internal sealed class ComputerDriver
         float steering = Steer(track, car, own, here, ahead, speed, preview);
         float targetSpeed = finished ? Math.Min(here.Speed, 10) : here.Speed;
         targetSpeed = TrafficSpeed(track, field, index, targetSpeed, here.Curvature);
-        return Pedals(steering, speed, targetSpeed, delta);
+        var (throttle, brake) = pedals.Update(speed, targetSpeed, delta);
+        var command = new DriverCommand(steering, throttle, brake);
+        return manualGears ? command with { GearDelta = car.RecommendedGearDelta(command.Throttle) } : command;
     }
 
     // Simplix IsStuck and Unstuck: detect a stopped car, back away, then resume forward drive.
@@ -137,10 +140,7 @@ internal sealed class ComputerDriver
         if (recovery == Recovery.Reverse)
         {
             if (state.Gear != -1)
-            {
-                car.RequestDriveDirection(reverse: true);
-                return new DriverCommand(0, 0, MaxBrake);
-            }
+                return new DriverCommand(0, 0, SpeedController.MaxBrake, Direction: DriveDirection.Reverse);
 
             reverseTime += delta;
             if (reverseTime >= ReverseSeconds || !RearClear(car, Math.Max(0, -state.ForwardSpeed)))
@@ -153,18 +153,15 @@ internal sealed class ComputerDriver
                 Vector3 local = body.GlobalBasis.Inverse() * tangent;
                 float heading = MathF.Atan2(local.X, -local.Z);
                 float angle = heading - 0.25f * own.Track.Lateral / track.Width;
-                float steer = -angle / (100 * car.MaxSteeringAngle);
+                float steer = -angle / (100 * car.AvailableSteeringAngle);
                 if (ReverseSeconds - reverseTime <= 6 * RobotStep)
-                    return new DriverCommand(steer, 0, MaxBrake);
+                    return new DriverCommand(steer, 0, SpeedController.MaxBrake);
                 return new DriverCommand(steer, 1, 0);
             }
         }
 
         if (state.Gear <= 0)
-        {
-            car.RequestDriveDirection(reverse: false);
-            return new DriverCommand(0, 0, MaxBrake);
-        }
+            return new DriverCommand(0, 0, SpeedController.MaxBrake, Direction: DriveDirection.Forward);
 
         recovery = Recovery.Driving;
         motionSamples = 0;
@@ -262,7 +259,7 @@ internal sealed class ComputerDriver
             float pursuit = MathF.Atan(2 * car.Wheelbase * local.X / Math.Max(0.01f, chordSquared));
             angle = Mathf.Lerp(pursuit, angle, Mathf.Clamp((speed - 3) / 2, 0, 1));
         }
-        return Math.Clamp(angle / car.MaxSteeringAngle, -1, 1);
+        return Math.Clamp(angle / car.AvailableSteeringAngle, -1, 1);
     }
 
     private int FindTraffic(LoopTrack track, TrafficCar[] field, int index, float lane, float horizon)
@@ -368,16 +365,4 @@ internal sealed class ComputerDriver
         return speed;
     }
 
-    private DriverCommand Pedals(float steer, float speed, float targetSpeed, float delta)
-    {
-        // Simplix BrakingForceController: cubic speed error and proportional/derivative brake feedback.
-        float error = speed - targetSpeed;
-        float brakeError = error * error * error;
-        float brake = Math.Clamp(20 * brakeError + 30 * (brakeError - previousBrakeError) * RobotStep / delta, 0, MaxBrake);
-        previousBrakeError = brakeError;
-        if (targetSpeed <= 0) return new DriverCommand(steer, 0, MaxBrake);
-        if (error < 0) return new DriverCommand(steer, 1, 0);
-        if (error < 0.1f) return new DriverCommand(steer, 0.06f, 0);
-        return new DriverCommand(steer, 0, brake);
-    }
 }
