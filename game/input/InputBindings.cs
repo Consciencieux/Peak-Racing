@@ -160,7 +160,7 @@ public sealed class InputBindings(PlayerProfile profile)
             JoyAxis.RightY => binding.Direction < 0 ? "右摇杆 ↑" : "右摇杆 ↓",
             JoyAxis.TriggerLeft => "LT / L2",
             JoyAxis.TriggerRight => "RT / R2",
-            _ => $"摇杆轴 {binding.Code}"
+            _ => "未识别的手柄键"
         };
         return (JoyButton)binding.Code switch
         {
@@ -168,8 +168,8 @@ public sealed class InputBindings(PlayerProfile profile)
             JoyButton.LeftShoulder => "LB / L1", JoyButton.RightShoulder => "RB / R1",
             JoyButton.LeftStick => "左摇杆按下", JoyButton.RightStick => "右摇杆按下",
             JoyButton.Start => "菜单键", JoyButton.Back => "查看键", JoyButton.DpadUp => "方向键 ↑",
-            JoyButton.DpadDown => "方向键 ↓", JoyButton.DpadLeft => "方向键 ←", JoyButton.DpadRight => "方向键 →",
-            _ => $"手柄按钮 {binding.Code}"
+            JoyButton.DpadDown => "方向键 ↓",             JoyButton.DpadLeft => "方向键 ←", JoyButton.DpadRight => "方向键 →",
+            _ => "未识别的手柄键"
         };
     }
 }

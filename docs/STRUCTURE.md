@@ -24,8 +24,9 @@ Peak-Racing/
 ├── src/Racing.Core/             可独立于 Godot 运行的 C# 规则库
 │   ├── AI/                      走线曲率与弯前制动
 │   ├── Driving/                 驾驶指令和车辆状态
-│   ├── Racing/                  检查点、圈速与排名
+│   ├── Racing/                  圈速、名次与罚时
 │   └── Tracks/                  闭合中心线、距离与投影
+├── tests/Racing.RulesCheck/     起跑线、沿程和切弯规则检查
 ├── third_party/speed-dreams/    Speed Dreams 许可证原文
 ├── docs/                        驾驶说明、游戏架构与仓库结构
 ├── scripts/export-macos.sh      Apple Silicon 版导出脚本
@@ -58,6 +59,7 @@ Peak-Racing/
 | 当前使用的车型与调校 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
 | 入库资产署名 | [ATTRIBUTION.md](../game/assets/ATTRIBUTION.md) |
 | 车辆回归场景 | [VehicleRegression.tscn](../game/tests/VehicleRegression.tscn) |
+| 起跑线、沿程和切弯规则 | [Racing.RulesCheck](../tests/Racing.RulesCheck/) |
 | 赛道投影、弯速规划、计时与排名 | [Racing.Core](../src/Racing.Core/) |
 | 本地成绩和设置的读写 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
 | 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot) · [export_presets.cfg](../game/export_presets.cfg) |

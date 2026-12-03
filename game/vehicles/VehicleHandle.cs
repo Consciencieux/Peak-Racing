@@ -1,6 +1,7 @@
 using Godot;
 using Racing.Core.AI;
 using Racing.Core.Driving;
+using Racing.Core.Racing;
 
 namespace Racing.Game.Vehicles;
 
@@ -13,7 +14,6 @@ public sealed class VehicleHandle
     public float Wheelbase { get; }
     public float MaxSteeringAngle { get; }
     public bool ResetPending => body.Get("reset_pending").AsBool();
-    public bool OutsideTrackLimits => body.Call("is_outside_track_limits").AsBool();
     private readonly RayCast3D frontLeft;
     private readonly RayCast3D frontRight;
 
@@ -62,6 +62,31 @@ public sealed class VehicleHandle
     {
         float speed = -body.GlobalBasis.Z.Dot(body.LinearVelocity);
         return new VehicleState(speed, body.Get("motor_rpm").AsSingle(), body.Get("current_gear").AsInt32());
+    }
+
+    public SurfaceContact ReadContact()
+    {
+        bool grounded = false, legal = false, pit = false, off = false;
+        foreach (string name in new[] { "WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight" })
+        {
+            var wheel = body.GetNode<RayCast3D>(name);
+            if (!wheel.IsColliding() || wheel.Get("spring_force").AsSingle() <= 0) continue;
+            grounded = true;
+            if (wheel.GetCollider() is not Node3D surface) off = true;
+            else if (surface.IsInGroup("LegalSurface")) legal = true;
+            else if (surface.IsInGroup("PitLane")) pit = true;
+            else off = true;
+        }
+        if (!grounded) return SurfaceContact.Air;
+        if (legal) return pit || off ? SurfaceContact.Mixed : SurfaceContact.Legal;
+        return pit && !off ? SurfaceContact.Pit : SurfaceContact.Off;
+    }
+
+    public bool TouchesWall()
+    {
+        foreach (Node3D other in body.GetCollidingBodies())
+            if (other.IsInGroup("Wall")) return true;
+        return false;
     }
 
     public void QueueReset(Transform3D pose) => body.Call("queue_reset", pose);

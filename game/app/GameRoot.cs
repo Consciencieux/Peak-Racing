@@ -74,7 +74,7 @@ public partial class GameRoot : Node
         AddButton(actions, "设置", () => ShowSettings(ShowMainMenu));
         AddButton(actions, "退出", () => GetTree().Quit());
         AddProfileStatus(actions, showBackup: true);
-        if (store.NeedsRecovery) AddButton(actions, "重建存档…", ConfirmRecovery);
+        if (store.NeedsRecovery) AddButton(actions, "清除存档…", ConfirmRecovery);
     }
 
     private void ShowEvent()
@@ -177,15 +177,22 @@ public partial class GameRoot : Node
     {
         var dialog = new ConfirmationDialog
         {
-            Title = "重建存档",
-            DialogText = "覆盖损坏的存档，保存当前设置和成绩？",
+            Title = "清除存档",
+            DialogText = "存档无法读取。清除后，已有的设置和成绩会丢失。",
             DialogAutowrap = true,
-            OkButtonText = "重建",
+            OkButtonText = "清除存档",
             CancelButtonText = "取消"
         };
         dialog.Confirmed += () =>
         {
-            store.Recover(profile);
+            if (store.TryClear(out PlayerProfile fresh))
+            {
+                profile = fresh;
+                bindings = new InputBindings(profile);
+                bindings.Apply();
+                ApplyDisplay();
+                ApplyVolume();
+            }
             dialog.QueueFree();
             ShowMainMenu();
         };
@@ -197,11 +204,10 @@ public partial class GameRoot : Node
 
     private void AddProfileStatus(VBoxContainer actions, bool showBackup = false)
     {
-        string? status = store.SaveFailed ? "保存失败。请检查磁盘空间和写入权限。" :
-            store.StorageUnavailable && store.RecoveredBackup ? "已载入备份，无法保存。" :
-            store.StorageUnavailable ? "无法读取存档。请检查文件权限。" :
-            store.NeedsRecovery ? "存档损坏，无法保存。" :
-            showBackup && store.RecoveredBackup ? "已载入备份存档。" : null;
+        string? status = store.NeedsRecovery ? (store.SaveFailed ? "未能清除存档，请重试。" : "存档无法读取。") :
+            store.SaveFailed ? "设置和成绩这次没有保存。" :
+            store.StorageUnavailable && !store.RecoveredBackup ? "存档无法读取。" :
+            showBackup && store.RecoveredBackup ? "已恢复上次的设置和成绩。" : null;
         if (status != null) actions.AddChild(Text(status, 16, Accent));
     }
 
@@ -210,7 +216,7 @@ public partial class GameRoot : Node
         if (session != null) return;
         menuLayer.Visible = false;
         session = new RaceSession(options, bestLap => RecordLap(options, bestLap),
-            (bestLap, position) => FinishRace(options, bestLap, position), LeaveRace);
+            (bestLap, position, penalty) => FinishRace(options, bestLap, position, penalty), LeaveRace);
         AddChild(session);
     }
 
@@ -220,22 +226,23 @@ public partial class GameRoot : Node
             store.Save(profile);
     }
 
-    private void FinishRace(RaceOptions options, double bestLap, int position)
+    private void FinishRace(RaceOptions options, double bestLap, int position, double penalty)
     {
         RaceSession? completed = session;
         Callable.From(() =>
         {
             if (completed == null || session != completed) return;
             RemoveRace();
-            ShowResults(options, bestLap, position);
+            ShowResults(options, bestLap, position, penalty);
         }).CallDeferred();
     }
 
-    private void ShowResults(RaceOptions options, double bestLap, int position)
+    private void ShowResults(RaceOptions options, double bestLap, int position, double penalty)
     {
         menuLayer.Visible = true;
         VBoxContainer actions = NewPage(options.Mode == RaceMode.TimeTrial ? "成绩" : $"第 {position} 名");
         actions.AddChild(Text(double.IsFinite(bestLap) ? $"最佳圈速 {RaceTime.Format(bestLap)}" : "无有效圈速", 19, Ink));
+        if (penalty > 0) actions.AddChild(Text($"罚时 {penalty:0.00} 秒", 19, Ink));
         AddButton(actions, "重赛", () => StartRace(options), true);
         AddButton(actions, "比赛设置", ShowEvent);
         AddButton(actions, "主菜单", ShowMainMenu);

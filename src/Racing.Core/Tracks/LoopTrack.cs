@@ -4,6 +4,9 @@ namespace Racing.Core.Tracks;
 
 public readonly record struct TrackProjection(int Segment, float Along, float Lateral, float DistanceSquared);
 
+/// <summary>Positive curvature is a left turn. Radius is infinite when the centerline is straight.</summary>
+public readonly record struct TrackCurvature(float Curvature, float Radius);
+
 /// <summary>A closed, directed path shared by timing, recovery and AI.</summary>
 public sealed class LoopTrack
 {
@@ -61,6 +64,24 @@ public sealed class LoopTrack
     }
 
     public Vector3 DirectionAt(float along) => Vector3.Normalize(PointAt(along + 0.5f) - PointAt(along - 0.5f));
+
+    public TrackCurvature CurvatureAt(float along)
+    {
+        // Same circumcircle curvature as RacingLine, without its sign flip.
+        // Positive curvature is a left turn.
+        const float span = 4f;
+        Vector3 previous = PointAt(along - span);
+        Vector3 current = PointAt(along);
+        Vector3 next = PointAt(along + span);
+        Vector3 incoming = current - previous;
+        Vector3 outgoing = next - current;
+        Vector3 chord = next - previous;
+        float crossY = incoming.Z * outgoing.X - incoming.X * outgoing.Z;
+        float denominator = incoming.Length() * outgoing.Length() * chord.Length();
+        float curvature = denominator > 1e-6f ? 2f * crossY / denominator : 0f;
+        float radius = Math.Abs(curvature) > 1e-6f ? 1f / Math.Abs(curvature) : float.PositiveInfinity;
+        return new TrackCurvature(curvature, radius);
+    }
 
     public float SignedDistance(float from, float to)
     {

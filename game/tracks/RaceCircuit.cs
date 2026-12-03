@@ -8,7 +8,6 @@ namespace Racing.Game.Tracks;
 public partial class RaceCircuit : Node3D
 {
     [Export(PropertyHint.File, "*.json")] private string routePath = "";
-    [Export] public float CheckpointVergeWidth { get; private set; } = 3.25f;
 
     public LoopTrack Track { get; private set; } = null!;
 
@@ -29,6 +28,12 @@ public partial class RaceCircuit : Node3D
     {
         string name = mesh.Name.ToString();
         string type = name.Split('_', 2)[0];
+        if (type == "Scenery")
+        {
+            if (name.Contains("grass", StringComparison.OrdinalIgnoreCase)) type = "Grass";
+            else if (name.Contains("kerb", StringComparison.OrdinalIgnoreCase) ||
+                     name.Contains("curb", StringComparison.OrdinalIgnoreCase)) type = "Kerb";
+        }
         string? surface = type switch
         {
             "Road" or "PitLane" or "Runoff" => "Road",
@@ -43,7 +48,9 @@ public partial class RaceCircuit : Node3D
         shape.BackfaceCollision = type == "Wall";
         var body = new StaticBody3D { Name = "Collision", CollisionLayer = 1, CollisionMask = 0 };
         if (surface.Length > 0) body.AddToGroup(surface);
-        if (type is "PitLane" or "Runoff") body.AddToGroup("OffTrack");
+        if (type is "Road" or "Kerb") body.AddToGroup("LegalSurface");
+        if (type == "PitLane") body.AddToGroup("PitLane");
+        if (type == "Wall") body.AddToGroup("Wall");
         body.AddChild(new CollisionShape3D { Shape = shape });
         mesh.AddChild(body);
     }

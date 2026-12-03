@@ -11,7 +11,7 @@
 
 - 默认键位参考已发行赛车游戏的操作手册。修改默认键位时同步更新比赛提示和驾驶说明。[默认操作](docs/FEATURES.md#默认操作)
 - 车辆物理以 GEVP 脚本和正式车型调校为基准。抓地力异常时先检查轮子接触的路面和车轮参数。引入调校或素材时注明来源与许可。[正式车型](game/vehicles/cars/road_gt.tscn) · [车辆装配](game/vehicles/VehicleFactory.cs) · [资产署名](game/assets/ATTRIBUTION.md) · [GEVP 许可](game/addons/gevp/LICENSE)
-- 玩家与电脑车手共用车辆物理。采用赛车 AI 算法时记录所参考的实现和本作如何使用它。圈速和排名由统一的检查点规则计算。[游戏架构](docs/ARCHITECTURE.md)
+- 玩家与电脑车手共用车辆物理。采用赛车 AI 算法时记录所参考的实现和本作如何使用它。计圈、出界和罚时的规则见[游戏架构](docs/ARCHITECTURE.md)。
 - 原型阶段直接修正有问题的实现和内部数据结构。旧接口和旧存档格式无需迁移。
 - 菜单和设置遵循 Apple HIG。按钮写动作，提示写当前状态或玩家需要采取的操作。实现细节写在开发文档中。
 
