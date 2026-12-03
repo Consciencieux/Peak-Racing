@@ -59,4 +59,12 @@ sh scripts/export-macos.sh
 
 Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。
 
-macOS 包只支持 Apple Silicon（arm64）。[导出脚本](scripts/export-macos.sh) 从本机已安装的 Godot 模板生成项目专用的 arm64 模板，再用系统自带的 `codesign` 签名，输出 `dist/macos/PeakRacing.zip`。Godot 安装在其他位置时，可用 `GODOT_BIN` 指定可执行文件。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_macos.html)
+macOS 包只支持 Apple Silicon（arm64）。[导出脚本](scripts/export-macos.sh) 默认生成 `dist/macos/PeakRacing.zip`，也可以用 `sh scripts/export-macos.sh dist/macos/PeakRacing.dmg` 生成磁盘映像。Godot 安装在其他位置时，用 `GODOT_BIN` 指定可执行文件。
+
+## 发布安装包
+
+在 [VERSION](VERSION) 写入版本号，在[更新日志](CHANGELOG.md) 添加同版本的小节，标题用 `## 0.1.0` 这样的格式。将这两个文件随发布提交合入 `main`，再推送对应的标签，例如 `v0.1.0`。
+
+[发布工作流](.github/workflows/release.yml) 核对版本后构建 macOS arm64 的 `.dmg` 和 Windows x64 的 `.exe` 安装包，连同 SHA-256 校验文件上传到 GitHub Release 草稿。草稿说明取自对应版本的更新日志。也可以在 Actions 中手动构建试装包。
+
+目前 macOS 使用临时签名，Windows 安装程序未签名。公开分发前，为 Mac 应用配置 Developer ID 签名和公证，并为 Windows 安装程序配置代码签名。[Apple 公证指南](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

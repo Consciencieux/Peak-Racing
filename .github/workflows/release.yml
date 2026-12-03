@@ -1,0 +1,235 @@
+name: Release installers
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      mac-version: ${{ steps.version.outputs.mac-version }}
+      notes: ${{ steps.version.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check version and changelog
+        id: version
+        shell: bash
+        run: |
+          version=$(<VERSION)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo 'VERSION must contain a version such as 0.1.0 or 0.1.0-alpha.1.' >&2
+            exit 1
+          fi
+          tag="v$version"
+
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REF_NAME" != "$tag" ]]; then
+              echo "Tag $GITHUB_REF_NAME does not match VERSION. Expected $tag." >&2
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "Tag $tag must point to a commit on main." >&2
+              exit 1
+            fi
+          fi
+
+          if ! notes=$(awk -v heading="## $version" '
+            /^## / { current = ($0 == heading); sections += current; next }
+            current { print; if (NF) has_notes = 1 }
+            END { if (sections != 1 || !has_notes) exit 1 }
+          ' CHANGELOG.md); then
+            echo "CHANGELOG.md needs one non-empty '## $version' section." >&2
+            exit 1
+          fi
+
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "tag=$tag"
+            echo "mac-version=${version%%-*}"
+            printf 'notes<<%s\n%s\n%s\n' "$delimiter" "$notes" "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      MAC_VERSION: ${{ needs.version.outputs.mac-version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install Godot .NET and export template
+        shell: bash
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION/Godot_v$GODOT_VERSION"
+          curl --fail --silent --show-error --location --retry 3 "$base"_mono_macos.universal.zip -o "$RUNNER_TEMP/godot.zip"
+          ditto -x -k "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
+          godot="$RUNNER_TEMP/godot/Godot_mono.app/Contents/MacOS/Godot"
+          version=$("$godot" --version)
+          template_dir="$HOME/Library/Application Support/Godot/export_templates/${version%%.official.*}"
+          mkdir -p "$template_dir"
+          curl --fail --silent --show-error --location --retry 3 "$base"_mono_export_templates.tpz -o "$RUNNER_TEMP/templates.tpz"
+          unzip -j "$RUNNER_TEMP/templates.tpz" templates/macos.zip -d "$template_dir"
+          echo "GODOT_BIN=$godot" >> "$GITHUB_ENV"
+      - name: Build disk image
+        shell: bash
+        run: |
+          sed -i '' -e "s|^application/short_version=.*|application/short_version=\"$MAC_VERSION\"|" \
+            -e "s|^application/version=.*|application/version=\"$MAC_VERSION\"|" game/export_presets.cfg
+          mkdir -p dist/release
+          "$GODOT_BIN" --headless --path game --editor --import --quit
+          sh scripts/export-macos.sh "dist/release/PeakRacing-$TAG-macos-arm64.dmg"
+      - name: Check installed application
+        shell: bash
+        run: |
+          image="dist/release/PeakRacing-$TAG-macos-arm64.dmg"
+          hdiutil verify "$image"
+          mount_dir=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$image"
+          trap 'hdiutil detach "$mount_dir"; rmdir "$mount_dir"' EXIT
+          app="$mount_dir/Peak Racing.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          test "$(readlink "$mount_dir/Applications")" = /Applications
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$MAC_VERSION"
+          installed="$RUNNER_TEMP/Peak Racing.app"
+          ditto "$app" "$installed"
+          codesign --verify --deep --strict "$installed"
+          "$installed/Contents/MacOS/$executable" --headless --quit-after 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-installer
+          path: dist/release/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  windows:
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install Godot .NET and export template
+        shell: pwsh
+        run: |
+          $base = "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT_VERSION/Godot_v$env:GODOT_VERSION"
+          Invoke-WebRequest "${base}_mono_win64.zip" -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Expand-Archive "$env:RUNNER_TEMP\godot.zip" "$env:RUNNER_TEMP\godot"
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Recurse -Filter '*_console.exe' | Select-Object -First 1
+          $version = & $godot.FullName --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $templateVersion = $version -replace '\.official\..*$'
+          $templateDir = "$env:APPDATA\Godot\export_templates\$templateVersion"
+          New-Item -ItemType Directory -Force $templateDir | Out-Null
+          Invoke-WebRequest "${base}_mono_export_templates.tpz" -OutFile "$env:RUNNER_TEMP\templates.zip"
+          Expand-Archive "$env:RUNNER_TEMP\templates.zip" "$env:RUNNER_TEMP\godot-templates"
+          Copy-Item "$env:RUNNER_TEMP\godot-templates\templates\windows_release_x86_64*.exe" $templateDir
+          "GODOT_BIN=$($godot.FullName)" >> $env:GITHUB_ENV
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $gameDir = Join-Path $PWD 'dist\windows'
+          $output = Join-Path $PWD 'dist\release'
+          New-Item -ItemType Directory -Force $gameDir, $output | Out-Null
+          & $env:GODOT_BIN --headless --path game --editor --import --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_BIN --headless --path game --export-release 'Windows x64' "$gameDir\Peak Racing.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$gameDir\Peak Racing.pck") -or
+              !(Get-ChildItem $gameDir -Recurse -Filter Racing.Game.dll) -or
+              !(Get-ChildItem $gameDir -Recurse -Filter hostfxr.dll)) {
+            throw 'The Windows export is missing game data or .NET components.'
+          }
+
+          $innoInstaller = "$env:RUNNER_TEMP\innosetup.exe"
+          $innoDir = "$env:RUNNER_TEMP\inno"
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $innoInstaller
+          $setup = Start-Process $innoInstaller "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$innoDir`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { exit $setup.ExitCode }
+          $compiler = "$innoDir\ISCC.exe"
+          $version = $env:TAG.Substring(1)
+          & $compiler "/DVersion=$version" "/DGameDir=$gameDir" "/O$output" "/FPeakRacing-$env:TAG-windows-x64-setup" scripts/windows-installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install and launch the game
+        shell: pwsh
+        run: |
+          $installer = (Resolve-Path "dist\release\PeakRacing-$env:TAG-windows-x64-setup.exe").Path
+          $installDir = "$env:RUNNER_TEMP\Peak Racing"
+          $setup = Start-Process $installer "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installDir`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { exit $setup.ExitCode }
+          $log = "$env:RUNNER_TEMP\peak-racing.log"
+          $game = Start-Process "$installDir\Peak Racing.exe" "--headless --quit-after 30 --log-file `"$log`"" -WorkingDirectory $installDir -Wait -PassThru
+          Get-Content $log
+          if ($game.ExitCode -ne 0) { exit $game.ExitCode }
+          if (Select-String -Path $log -Pattern '^(SCRIPT )?ERROR:') { throw 'The installed game reported an error.' }
+          $uninstall = Start-Process "$installDir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { exit $uninstall.ExitCode }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/release/*-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'push'
+    needs: [version, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+      RELEASE_NOTES: ${{ needs.version.outputs.notes }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-installer'
+          merge-multiple: true
+          path: dist/release
+      - name: Upload installers to release draft
+        working-directory: dist/release
+        shell: bash
+        run: |
+          mac="PeakRacing-$TAG-macos-arm64.dmg"
+          windows="PeakRacing-$TAG-windows-x64-setup.exe"
+          sha256sum "$mac" "$windows" > SHA256SUMS.txt
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" != true ]]; then
+              echo "Release $TAG is already published."
+              exit 1
+            fi
+            gh release upload "$TAG" --clobber "$mac" "$windows" SHA256SUMS.txt
+          else
+            flags=()
+            [[ "$TAG" != *-* ]] || flags+=(--prerelease)
+            gh release create "$TAG" --verify-tag --draft --notes "$RELEASE_NOTES" "${flags[@]}" "$mac" "$windows" SHA256SUMS.txt
+          fi

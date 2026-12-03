@@ -39,4 +39,14 @@ case "$output" in
     /*) ;;
     *) output="$PWD/$output" ;;
 esac
-"$godot_bin" --headless --path "$project_dir" --export-release macOS "$output"
+
+case "$output" in
+    *.dmg)
+        staging="$template_stage/disk-image"
+        mkdir -p "$staging"
+        "$godot_bin" --headless --path "$project_dir" --export-release macOS "$staging/Peak Racing.app"
+        ln -s /Applications "$staging/Applications"
+        hdiutil create -ov -volname 'Peak Racing' -srcfolder "$staging" -format UDZO "$output"
+        ;;
+    *) "$godot_bin" --headless --path "$project_dir" --export-release macOS "$output" ;;
+esac

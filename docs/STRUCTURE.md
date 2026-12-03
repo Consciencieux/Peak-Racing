@@ -2,6 +2,7 @@
 
 ```text
 Peak-Racing/
+├── .github/workflows/           GitHub Release 安装包构建
 ├── game/                        Godot 工程
 │   ├── project.godot            主场景、渲染与物理设置
 │   ├── Racing.Game.csproj       游戏脚本项目，引用 Racing.Core
@@ -26,11 +27,13 @@ Peak-Racing/
 ├── tests/Racing.RulesCheck/     起跑线、沿程和切弯规则检查
 ├── third_party/speed-dreams/    Speed Dreams 许可证原文
 ├── docs/                        功能目录、游戏架构与仓库结构
-├── scripts/                    Apple Silicon 导出与引擎声素材生成
+├── scripts/                    安装包构建与引擎声素材生成
 ├── Racing.slnx                  C# 解决方案
 ├── global.json                  .NET SDK 选择
 ├── README.md                    项目入口
 ├── AGENTS.md                    开发约定
+├── CHANGELOG.md                 各版本更新日志
+├── VERSION                      发布版本号
 ├── CONTRIBUTING.md              构建和桌面导出
 ├── TODO.md                      开发待办
 └── LICENSE                      项目许可证
