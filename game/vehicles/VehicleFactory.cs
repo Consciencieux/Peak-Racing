@@ -13,9 +13,10 @@ public static class VehicleFactory
         body.CollisionMask = 3;
         body.Transform = pose;
         body.Set("arcade_pedals", isPlayer);
+        var visual = body.GetNode<VehicleVisual>("Visual");
+        if (isPlayer) visual.UsePlayerRenderLayer();
         parent.AddChild(body);
-        if (body.GetNodeOrNull<VehicleVisual>("Visual") is VehicleVisual visual)
-            visual.ApplyPaint(color);
+        visual.ApplyPaint(color);
         var sound = GD.Load<PackedScene>("res://addons/gevp/scenes/engine_sound.tscn").Instantiate<AudioStreamPlayer3D>();
         sound.Set("vehicle", body);
         if (!isPlayer) sound.UnitSize = 2;

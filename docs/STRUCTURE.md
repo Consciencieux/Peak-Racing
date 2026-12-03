@@ -9,7 +9,9 @@ Peak-Racing/
 │   ├── app/                     Main.tscn、主菜单、设置与结算
 │   ├── input/                   键盘与手柄映射
 │   ├── racing/                  发车、电脑车手、视角与仪表
-│   ├── tracks/                  赛道生成、路面网格、碰撞体与环境呈现
+│   ├── tracks/                  赛道路面碰撞与环境呈现
+│   │   ├── street_1/            Street 1 场景与中心线
+│   │   └── pinabashi/           Pinabashi Park 场景与中心线
 │   ├── vehicles/                车辆装配、驾驶输入与状态读取
 │   │   └── cars/                正式车型场景与调校
 │   ├── assets/                  车辆与赛道美术；署名见 ATTRIBUTION.md
@@ -44,12 +46,12 @@ Peak-Racing/
 | 默认键位、手柄轴和死区 | [InputBindings.cs](../game/input/InputBindings.cs) |
 | 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs) |
 | 玩家转向映射 | [SteeringController.cs](../src/Racing.Core/Driving/SteeringController.cs) |
-| 比赛模式、圈数与默认辅助 | [RaceOptions.cs](../game/racing/RaceOptions.cs) |
+| 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) · [RaceOptions.cs](../game/racing/RaceOptions.cs) |
 | 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
 | 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
 | 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
 | 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |
-| 赛道轮廓、道路宽度、草地与碰撞体 | [CircuitFactory.cs](../game/tracks/CircuitFactory.cs) |
+| 赛道场景、路线与碰撞 | [Street 1](../game/tracks/street_1/) · [Pinabashi Park](../game/tracks/pinabashi/) · [RaceCircuit.cs](../game/tracks/RaceCircuit.cs) |
 | 天空、日照与反射 | [TrackPresentation.tscn](../game/tracks/TrackPresentation.tscn) |
 | 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs) · [VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
 | 车漆、制动灯与相机锚点 | [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |

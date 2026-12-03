@@ -1045,7 +1045,8 @@ func is_outside_track_limits() -> bool:
 		if not wheel.is_colliding() or wheel.spring_force <= 0.0:
 			continue
 		touching_ground = true
-		if wheel.get_collider().is_in_group("Road"):
+		var surface := wheel.get_collider() as Node3D
+		if surface and surface.is_in_group("Road") and not surface.is_in_group("OffTrack"):
 			return false
 	return touching_ground
 

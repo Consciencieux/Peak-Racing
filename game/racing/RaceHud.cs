@@ -77,12 +77,17 @@ public partial class RaceHud : CanvasLayer
         actions.AddChild(shortcuts);
     }
 
-    public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed, string? missedCheckpoint)
+    public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed,
+        string? missedCheckpoint, bool inCockpit)
     {
-        string gear = car.Gear < 0 ? "R" : car.Gear == 0 ? "N" : car.Gear.ToString();
-        speedLabel.Text = $"{Mathf.RoundToInt(Math.Abs(car.ForwardSpeed) * 3.6f)} km/h\n{gear}   {Mathf.RoundToInt(car.EngineRpm)} rpm";
+        speedLabel.Visible = !inCockpit;
+        if (speedLabel.Visible)
+        {
+            string gear = car.Gear < 0 ? "R" : car.Gear == 0 ? "N" : car.Gear.ToString();
+            speedLabel.Text = $"{Mathf.RoundToInt(Math.Abs(car.ForwardSpeed) * 3.6f)} km/h\n{gear}   {Mathf.RoundToInt(car.EngineRpm)} rpm";
+        }
         lapLabel.Text = $"已完成 {player.Laps}/{options.Laps} 圈";
-        positionLabel.Visible = !options.TimeTrial;
+        positionLabel.Visible = options.Mode == RaceMode.QuickRace;
         positionLabel.Text = $"名次 {place}/{count}";
         checkpointLabel.Visible = missedCheckpoint != null;
         if (missedCheckpoint != null)

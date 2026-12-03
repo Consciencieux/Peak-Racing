@@ -11,7 +11,7 @@ internal readonly record struct TrafficCar(TrackProjection Track, float Speed, f
 {
     public static TrafficCar Observe(LoopTrack track, VehicleHandle car, TrackProjection projection)
     {
-        Vector3 tangent = CircuitFactory.ToGodot(track.DirectionAt(projection.Along));
+        Vector3 tangent = TrackCoordinates.ToGodot(track.DirectionAt(projection.Along));
         Vector3 right = tangent.Cross(Vector3.Up).Normalized();
         var velocity = car.Body.LinearVelocity;
         return new TrafficCar(projection, velocity.Dot(tangent), velocity.Dot(right),
@@ -149,7 +149,7 @@ internal sealed class ComputerDriver
             }
             else
             {
-                Vector3 tangent = CircuitFactory.ToGodot(track.DirectionAt(own.Track.Along + 3));
+                Vector3 tangent = TrackCoordinates.ToGodot(track.DirectionAt(own.Track.Along + 3));
                 Vector3 local = body.GlobalBasis.Inverse() * tangent;
                 float heading = MathF.Atan2(local.X, -local.Z);
                 float angle = heading - 0.25f * own.Track.Lateral / track.Width;
@@ -235,7 +235,7 @@ internal sealed class ComputerDriver
 
     private float Steer(LoopTrack track, VehicleHandle car, TrafficCar own, LineSample here, LineSample ahead, float speed, float preview)
     {
-        Vector3 tangent = car.Body.GlobalBasis.Inverse() * CircuitFactory.ToGodot(ahead.Forward);
+        Vector3 tangent = car.Body.GlobalBasis.Inverse() * TrackCoordinates.ToGodot(ahead.Forward);
         float angle = MathF.Atan2(tangent.X, -tangent.Z);
         float error = lineOffset - own.Track.Lateral;
         angle += 0.15f * MathF.Atan(1.2f * error + 12 * (offsetSpeed - own.LateralSpeed) * RobotStep);
@@ -254,8 +254,8 @@ internal sealed class ComputerDriver
             // At low speed, follow a circle from the rear axle to a point on the chosen line.
             float rear = car.Wheelbase / 2;
             float aimAlong = own.Track.Along - rear + 2.6f;
-            Vector3 aimForward = CircuitFactory.ToGodot(track.DirectionAt(aimAlong));
-            Vector3 aim = CircuitFactory.ToGodot(track.PointAt(aimAlong))
+            Vector3 aimForward = TrackCoordinates.ToGodot(track.DirectionAt(aimAlong));
+            Vector3 aim = TrackCoordinates.ToGodot(track.PointAt(aimAlong))
                 + aimForward.Cross(Vector3.Up).Normalized() * target.Offset;
             Vector3 local = car.Body.ToLocal(aim) - Vector3.Back * rear;
             float chordSquared = local.X * local.X + local.Z * local.Z;

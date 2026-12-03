@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=4 format=3]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_day"]
 sky_top_color = Color(0.42, 0.61, 0.75, 1)
@@ -12,24 +12,10 @@ sky_material = SubResource("ProceduralSkyMaterial_day")
 [sub_resource type="Environment" id="Environment_day"]
 background_mode = 2
 sky = SubResource("Sky_day")
-ambient_light_source = 2
+ambient_light_source = 3
 ambient_light_energy = 0.85
 tonemap_mode = 2
 ssr_enabled = false
-
-[sub_resource type="SphereMesh" id="SphereMesh_ridge"]
-radius = 1.0
-height = 2.0
-radial_segments = 40
-rings = 20
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_near_ridge"]
-albedo_color = Color(0.28, 0.36, 0.25, 1)
-roughness = 0.98
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_far_ridge"]
-albedo_color = Color(0.36, 0.43, 0.37, 1)
-roughness = 1.0
 
 [node name="TrackPresentation" type="Node3D"]
 
@@ -40,46 +26,4 @@ environment = SubResource("Environment_day")
 transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 40, 0)
 light_energy = 1.15
 shadow_enabled = true
-directional_shadow_max_distance = 180.0
-
-[node name="ReflectionProbe" type="ReflectionProbe" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
-update_mode = 0
-size = Vector3(220, 40, 220)
-origin_offset = Vector3(0, -6, 0)
-max_distance = 160.0
-box_projection = true
-enable_shadows = false
-cull_mask = 1048573
-
-[node name="Horizon" type="Node3D" parent="."]
-
-[node name="NorthRidge" type="MeshInstance3D" parent="Horizon"]
-transform = Transform3D(165, 0, -16, 0, 65, 0, 9, 0, 72, -125, -40, -363)
-cast_shadow = 0
-mesh = SubResource("SphereMesh_ridge")
-material_override = SubResource("StandardMaterial3D_near_ridge")
-
-[node name="NortheastRidge" type="MeshInstance3D" parent="Horizon"]
-transform = Transform3D(155, 0, 3, 0, 88, 0, -12, 0, 98, 119, -51, -390)
-cast_shadow = 0
-mesh = SubResource("SphereMesh_ridge")
-material_override = SubResource("StandardMaterial3D_far_ridge")
-
-[node name="WestRidge" type="MeshInstance3D" parent="Horizon"]
-transform = Transform3D(103, 0, 18, 0, 74, 0, -8, 0, 225, -379, -49, 3)
-cast_shadow = 0
-mesh = SubResource("SphereMesh_ridge")
-material_override = SubResource("StandardMaterial3D_near_ridge")
-
-[node name="SouthRidge" type="MeshInstance3D" parent="Horizon"]
-transform = Transform3D(202, 0, -27, 0, 67, 0, 14, 0, 91, 16, -48, 365)
-cast_shadow = 0
-mesh = SubResource("SphereMesh_ridge")
-material_override = SubResource("StandardMaterial3D_far_ridge")
-
-[node name="EastRidge" type="MeshInstance3D" parent="Horizon"]
-transform = Transform3D(82, 0, -24, 0, 53, 0, 11, 0, 179, 355, -38, 57)
-cast_shadow = 0
-mesh = SubResource("SphereMesh_ridge")
-material_override = SubResource("StandardMaterial3D_near_ridge")
+directional_shadow_max_distance = 240.0
