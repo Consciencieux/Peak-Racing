@@ -34,7 +34,9 @@ mkdir -p dist/windows dist/linux dist/macos
 godot --headless --path game --editor --import
 godot --headless --path game --export-release "Windows x64" "../dist/windows/Peak Racing.exe"
 godot --headless --path game --export-release "Linux x64" ../dist/linux/PeakRacing.x86_64
-godot --headless --path game --export-release "macOS" ../dist/macos/PeakRacing.zip
+sh scripts/export-macos.sh
 ```
 
-Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。macOS 生成包含 Apple Silicon 与 Intel 架构的 ZIP，使用临时签名供本地开发。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html)
+Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。
+
+macOS 包只支持 Apple Silicon（arm64）。[导出脚本](scripts/export-macos.sh) 从本机已安装的 Godot 模板生成项目专用的 arm64 模板，再用系统自带的 `codesign` 签名，输出 `dist/macos/PeakRacing.zip`。Godot 安装在其他位置时，可用 `GODOT_BIN` 指定可执行文件。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_macos.html)
