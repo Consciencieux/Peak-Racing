@@ -52,27 +52,27 @@ public partial class GameRoot
         cancelCapture.Pressed += EndCapture;
         actions.AddChild(cancelCapture);
 
-        var deadzoneLabel = Text($"转向死区 {profile.SteeringDeadzone:P0}", 16, Ink);
+        var deadzoneLabel = Text($"手柄死区 {profile.SteeringDeadzone:P0}", 16, Ink);
         actions.AddChild(deadzoneLabel);
         var deadzone = new HSlider { MinValue = 0, MaxValue = 0.4, Step = 0.02, Value = profile.SteeringDeadzone };
         deadzone.TooltipText = "松开摇杆后仍在转向时，调高死区。";
         deadzone.ValueChanged += value =>
         {
             profile.SteeringDeadzone = (float)value;
-            deadzoneLabel.Text = $"转向死区 {value:P0}";
+            deadzoneLabel.Text = $"手柄死区 {value:P0}";
             bindings.ApplySteeringDeadzone();
         };
         actions.AddChild(deadzone);
 
-        var sensitivityLabel = Text($"转向灵敏度 {profile.SteeringSensitivity:0.0} 倍", 16, Ink);
-        actions.AddChild(sensitivityLabel);
-        var sensitivity = new HSlider { MinValue = 0.5, MaxValue = 2, Step = 0.1, Value = profile.SteeringSensitivity };
-        sensitivity.ValueChanged += value =>
+        var responseLabel = Text($"转向响应 {profile.SteeringResponse:0.0} 倍", 16, Ink);
+        actions.AddChild(responseLabel);
+        var response = new HSlider { MinValue = 0.5, MaxValue = 2, Step = 0.1, Value = profile.SteeringResponse };
+        response.ValueChanged += value =>
         {
-            profile.SteeringSensitivity = (float)value;
-            sensitivityLabel.Text = $"转向灵敏度 {value:0.0} 倍";
+            profile.SteeringResponse = (float)value;
+            responseLabel.Text = $"转向响应 {value:0.0} 倍";
         };
-        actions.AddChild(sensitivity);
+        actions.AddChild(response);
         AddButton(actions, "恢复默认", () => { bindings.Reset(); store.Save(profile); ShowControls(back); });
         AddButton(actions, "完成", () => { store.Save(profile); back(); }, true);
         AddProfileStatus(actions);

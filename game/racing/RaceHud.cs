@@ -9,7 +9,7 @@ public partial class RaceHud : CanvasLayer
     private readonly RaceOptions options;
     private readonly Action resumeRace;
     private readonly Action leaveRace;
-    private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!;
+    private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!, checkpointLabel = null!;
     private ColorRect pausePanel = null!;
     private Button resumeButton = null!;
 
@@ -31,9 +31,11 @@ public partial class RaceHud : CanvasLayer
         lapLabel = HudLabel(22);
         positionLabel = HudLabel(20);
         timeLabel = HudLabel(18);
+        checkpointLabel = HudLabel(18);
         timing.AddChild(lapLabel);
         timing.AddChild(positionLabel);
         timing.AddChild(timeLabel);
+        timing.AddChild(checkpointLabel);
 
         speedLabel = HudLabel(30);
         speedLabel.HorizontalAlignment = HorizontalAlignment.Right;
@@ -75,13 +77,16 @@ public partial class RaceHud : CanvasLayer
         actions.AddChild(shortcuts);
     }
 
-    public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed)
+    public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed, string? missedCheckpoint)
     {
         string gear = car.Gear < 0 ? "R" : car.Gear == 0 ? "N" : car.Gear.ToString();
         speedLabel.Text = $"{Mathf.RoundToInt(Math.Abs(car.ForwardSpeed) * 3.6f)} km/h\n{gear}   {Mathf.RoundToInt(car.EngineRpm)} rpm";
-        lapLabel.Text = $"圈数 {Math.Min(player.Laps + 1, options.Laps)}/{options.Laps}";
+        lapLabel.Text = $"已完成 {player.Laps}/{options.Laps} 圈";
         positionLabel.Visible = !options.TimeTrial;
         positionLabel.Text = $"名次 {place}/{count}";
+        checkpointLabel.Visible = missedCheckpoint != null;
+        if (missedCheckpoint != null)
+            checkpointLabel.Text = $"请返回并通过{missedCheckpoint}\n重置车辆  {options.ResetHint}";
 
         timeLabel.Visible = player.Started;
         if (player.Started)

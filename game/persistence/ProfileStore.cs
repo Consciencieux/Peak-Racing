@@ -8,15 +8,16 @@ namespace Racing.Game.Persistence;
 public sealed class PlayerProfile
 {
     public const float DefaultSteeringDeadzone = 0.18f;
-    public const float DefaultSteeringSensitivity = 1.0f;
+    public const float DefaultSteeringResponse = 1.0f;
 
     public bool Fullscreen { get; set; }
     public bool Automatic { get; set; } = true;
     public bool Abs { get; set; } = true;
     public bool TractionControl { get; set; } = true;
+    public bool StabilityControl { get; set; } = true;
     public float Volume { get; set; } = 0.8f;
     public float SteeringDeadzone { get; set; } = DefaultSteeringDeadzone;
-    public float SteeringSensitivity { get; set; } = DefaultSteeringSensitivity;
+    public float SteeringResponse { get; set; } = DefaultSteeringResponse;
     [JsonRequired] public Dictionary<string, BindingOverride> ControlOverrides { get; set; } = new();
     public double? BestRaceLap { get; set; }
     public double? BestTimeTrialLap { get; set; }
@@ -37,7 +38,7 @@ public sealed class PlayerProfile
     public bool IsValid() =>
         Volume is >= 0 and <= 1 &&
         SteeringDeadzone is >= 0 and <= 0.4f &&
-        SteeringSensitivity is >= 0.5f and <= 2 &&
+        SteeringResponse is >= 0.5f and <= 2 &&
         (BestRaceLap is null || IsLapTime(BestRaceLap.Value)) &&
         (BestTimeTrialLap is null || IsLapTime(BestTimeTrialLap.Value)) &&
         InputBindings.AreValidOverrides(ControlOverrides);

@@ -19,11 +19,14 @@ dotnet --version
 
 ```sh
 dotnet build Racing.slnx
-godot --headless --path game --editor --import
+godot --headless --path game --editor --import --quit
+godot --headless --path game res://tests/VehicleRegression.tscn
 godot --path game
 ```
 
-这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。
+这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。回归场景成功时打印 `Vehicle regression checks passed` 并以 `0` 退出。
+
+车辆 GLB 按米制整理，根缩放 `(1,1,1)`，Godot 前方 `-Z`、上方 `+Y`，车漆材质名为 `paint`。入库来源与许可写在 [ATTRIBUTION.md](game/assets/ATTRIBUTION.md)。
 
 ## 桌面导出
 

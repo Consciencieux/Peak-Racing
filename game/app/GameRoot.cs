@@ -92,6 +92,7 @@ public partial class GameRoot : Node
         AddToggle(actions, "自动换挡", profile.Automatic, value => profile.Automatic = value);
         AddToggle(actions, "防抱死（ABS）", profile.Abs, value => profile.Abs = value);
         AddToggle(actions, "牵引力控制（TCS）", profile.TractionControl, value => profile.TractionControl = value);
+        AddToggle(actions, "稳定辅助", profile.StabilityControl, value => profile.StabilityControl = value);
         AddToggle(actions, "全屏", profile.Fullscreen, value => { profile.Fullscreen = value; ApplyDisplay(); });
         actions.AddChild(Text("音量", 17, Muted));
         var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = profile.Volume, CustomMinimumSize = new Vector2(340, 30) };
@@ -143,13 +144,21 @@ public partial class GameRoot : Node
             Automatic = profile.Automatic,
             Abs = profile.Abs,
             TractionControl = profile.TractionControl,
-            SteeringSensitivity = profile.SteeringSensitivity,
+            StabilityControl = profile.StabilityControl,
+            SteeringResponse = profile.SteeringResponse,
             CameraHint = bindings.Hint("camera_view"),
             ResetHint = bindings.Hint("reset_car")
         };
         menuLayer.Visible = false;
-        session = new RaceSession(options, (bestLap, position) => FinishRace(timeTrial, bestLap, position), LeaveRace);
+        session = new RaceSession(options, bestLap => RecordLap(timeTrial, bestLap),
+            (bestLap, position) => FinishRace(timeTrial, bestLap, position), LeaveRace);
         AddChild(session);
+    }
+
+    private void RecordLap(bool timeTrial, double bestLap)
+    {
+        if (profile.RecordLap(timeTrial, bestLap) || store.SaveFailed || store.RecoveredBackup)
+            store.Save(profile);
     }
 
     private void FinishRace(bool timeTrial, double bestLap, int position)
@@ -158,8 +167,6 @@ public partial class GameRoot : Node
         Callable.From(() =>
         {
             if (completed == null || session != completed) return;
-            if (profile.RecordLap(timeTrial, bestLap) || store.SaveFailed || store.RecoveredBackup)
-                store.Save(profile);
             RemoveRace();
             ShowResults(timeTrial, bestLap, position);
         }).CallDeferred();

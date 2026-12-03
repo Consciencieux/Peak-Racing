@@ -96,7 +96,7 @@ public sealed class InputBindings(PlayerProfile profile)
     {
         profile.ControlOverrides.Clear();
         profile.SteeringDeadzone = PlayerProfile.DefaultSteeringDeadzone;
-        profile.SteeringSensitivity = PlayerProfile.DefaultSteeringSensitivity;
+        profile.SteeringResponse = PlayerProfile.DefaultSteeringResponse;
         Apply();
     }
 
@@ -138,7 +138,9 @@ public sealed class InputBindings(PlayerProfile profile)
         if (binding.IsKeyboard)
         {
             Key physical = (Key)binding.Code;
-            Key label = DisplayServer.KeyboardGetLabelFromPhysical(physical);
+            Key label = DisplayServer.GetName() == "headless"
+                ? physical
+                : DisplayServer.KeyboardGetLabelFromPhysical(physical);
             return (label == Key.None ? physical : label) switch
             {
                 Key.Escape => "Esc",
