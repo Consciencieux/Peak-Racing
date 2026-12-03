@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Racing.Core.Tracks;
 
-public readonly record struct TrackProjection(int Segment, float Along, float Lateral, float DistanceSquared);
+public readonly record struct TrackProjection(int Segment, float Along, float Lateral);
 
 /// <summary>Positive curvature is a left turn. Radius is infinite when the centerline is straight.</summary>
 public readonly record struct TrackCurvature(float Curvature, float Radius);
@@ -12,7 +12,6 @@ public sealed class LoopTrack
 {
     private readonly Vector3[] points;
     private readonly float[] distances;
-    public IReadOnlyList<Vector3> Points => points;
     public float Width { get; }
     public float Length => distances[^1];
     public int Count => points.Length;
@@ -52,7 +51,7 @@ public sealed class LoopTrack
             bestAlong = distances[i] + segment.Length() * t;
             bestLateral = Vector3.Dot(delta, right);
         }
-        return new TrackProjection(best, bestAlong, bestLateral, bestDistance);
+        return new TrackProjection(best, bestAlong, bestLateral);
     }
 
     public Vector3 PointAt(float along)
@@ -88,8 +87,6 @@ public sealed class LoopTrack
         float half = Length / 2;
         return WrapDistance(to - from + half) - half;
     }
-
-    public float DistanceAt(int segment) => distances[segment];
 
     private float WrapDistance(float along)
     {

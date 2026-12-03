@@ -63,16 +63,6 @@ public partial class GameRoot
             bindings.ApplySteeringDeadzone();
         };
         actions.AddChild(deadzone);
-
-        var responseLabel = Text($"转向响应 {profile.SteeringResponse:0.0} 倍", 16, Ink);
-        actions.AddChild(responseLabel);
-        var response = new HSlider { MinValue = 0.5, MaxValue = 2, Step = 0.1, Value = profile.SteeringResponse };
-        response.ValueChanged += value =>
-        {
-            profile.SteeringResponse = (float)value;
-            responseLabel.Text = $"转向响应 {value:0.0} 倍";
-        };
-        actions.AddChild(response);
         AddButton(actions, "恢复默认", () => { bindings.Reset(); store.Save(profile); ShowControls(back); });
         AddButton(actions, "完成", () => { store.Save(profile); back(); }, true);
         AddProfileStatus(actions);

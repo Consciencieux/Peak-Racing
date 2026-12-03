@@ -9,8 +9,10 @@ public sealed record RaceOptions(CircuitDefinition Circuit, RaceMode Mode, int L
     public bool Automatic { get; init; } = true;
     public bool Abs { get; init; } = true;
     public bool TractionControl { get; init; } = true;
+    public bool SteeringAssist { get; init; } = true;
+    public bool CornerBraking { get; init; } = true;
+    public bool BrakingIndicator { get; init; } = true;
     public bool StabilityControl { get; init; } = true;
-    public float SteeringResponse { get; init; } = 1;
     public string CameraHint { get; init; } = "C";
     public string ResetHint { get; init; } = "R";
 }

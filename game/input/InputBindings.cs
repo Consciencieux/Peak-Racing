@@ -96,7 +96,6 @@ public sealed class InputBindings(PlayerProfile profile)
     {
         profile.ControlOverrides.Clear();
         profile.SteeringDeadzone = PlayerProfile.DefaultSteeringDeadzone;
-        profile.SteeringResponse = PlayerProfile.DefaultSteeringResponse;
         Apply();
     }
 

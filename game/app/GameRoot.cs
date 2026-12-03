@@ -126,16 +126,18 @@ public partial class GameRoot : Node
             laps.Apply();
             StartRace(new RaceOptions(CircuitDefinition.All[selectedCircuit], selectedMode, selectedLaps)
             {
+                SteeringAssist = profile.SteeringAssist,
+                CornerBraking = profile.CornerBraking,
+                BrakingIndicator = profile.BrakingIndicator,
                 Automatic = profile.Automatic,
                 Abs = profile.Abs,
                 TractionControl = profile.TractionControl,
                 StabilityControl = profile.StabilityControl,
-                SteeringResponse = profile.SteeringResponse,
                 CameraHint = bindings.Hint("camera_view"),
                 ResetHint = bindings.Hint("reset_car")
             });
         }, true);
-        AddButton(actions, "驾驶设置", () => { laps.Apply(); ShowSettings(ShowEvent); });
+        AddButton(actions, "驾驶设置", () => { laps.Apply(); ShowDrivingAssists(ShowEvent); });
         AddButton(actions, "返回", ShowMainMenu);
         AddProfileStatus(actions);
     }
@@ -159,10 +161,7 @@ public partial class GameRoot : Node
     private void ShowSettings(Action back)
     {
         VBoxContainer actions = NewPage("设置");
-        AddToggle(actions, "自动换挡", profile.Automatic, value => profile.Automatic = value);
-        AddToggle(actions, "防抱死（ABS）", profile.Abs, value => profile.Abs = value);
-        AddToggle(actions, "牵引力控制（TCS）", profile.TractionControl, value => profile.TractionControl = value);
-        AddToggle(actions, "稳定辅助", profile.StabilityControl, value => profile.StabilityControl = value);
+        AddButton(actions, "驾驶辅助", () => ShowDrivingAssists(() => ShowSettings(back)));
         AddToggle(actions, "全屏", profile.Fullscreen, value => { profile.Fullscreen = value; ApplyDisplay(); });
         actions.AddChild(Text("音量", 17, Muted));
         var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = profile.Volume, CustomMinimumSize = new Vector2(340, 30) };
@@ -171,6 +170,41 @@ public partial class GameRoot : Node
         AddButton(actions, "键盘与手柄", () => ShowControls(() => ShowSettings(back)));
         AddButton(actions, "完成", () => { store.Save(profile); back(); }, true);
         AddProfileStatus(actions);
+    }
+
+    private void ShowDrivingAssists(Action back)
+    {
+        var actions = NewPage("驾驶辅助");
+        var preset = new OptionButton();
+        preset.AddItem("标准");
+        preset.AddItem("手动刹车");
+        preset.AddItem("自定义");
+        preset.SetItemDisabled(2, true);
+        void RefreshPreset()
+        {
+            bool defaults = profile.Automatic && profile.Abs && profile.TractionControl &&
+                profile.StabilityControl && profile.SteeringAssist && profile.BrakingIndicator;
+            preset.Select(defaults ? (profile.CornerBraking ? 0 : 1) : 2);
+        }
+        AddEventField(actions, "预设", preset);
+        void Toggle(string label, bool initial, Action<bool> set) =>
+            AddToggle(actions, label, initial, value => { set(value); RefreshPreset(); });
+        Toggle("自动换挡", profile.Automatic, v => profile.Automatic = v);
+        Toggle("防抱死（ABS）", profile.Abs, v => profile.Abs = v);
+        Toggle("牵引力控制（TCS）", profile.TractionControl, v => profile.TractionControl = v);
+        Toggle("稳定辅助", profile.StabilityControl, v => profile.StabilityControl = v);
+        Toggle("转向辅助", profile.SteeringAssist, v => profile.SteeringAssist = v);
+        Toggle("弯前自动刹车", profile.CornerBraking, v => profile.CornerBraking = v);
+        Toggle("刹车提示", profile.BrakingIndicator, v => profile.BrakingIndicator = v);
+        RefreshPreset();
+        preset.ItemSelected += index =>
+        {
+            profile.Automatic = profile.Abs = profile.TractionControl = profile.StabilityControl = profile.SteeringAssist = true;
+            profile.CornerBraking = index == 0;
+            profile.BrakingIndicator = true;
+            ShowDrivingAssists(back);
+        };
+        AddButton(actions, "完成", () => { store.Save(profile); back(); }, true);
     }
 
     private void ConfirmRecovery()

@@ -57,7 +57,6 @@ var spring_current_length := 0.0
 var max_spring_length := 0.0
 var antiroll_force := 0.0
 var damping_force := 0.0
-var steering_ratio := 0.0
 var last_collider
 var last_collision_point := Vector3.ZERO
 var last_collision_normal := Vector3.ZERO
@@ -69,19 +68,12 @@ var current_tire_stiffness := 0.0
 var abs_enable_time := 0.0
 var abs_pulse_time := 0.3
 var abs_spin_difference_threshold := -12.0
-var limit_spin := false
-var is_driven := false
-var opposite_wheel : Wheel
-var beam_axle := 0.0
 
 var vehicle : Vehicle
 
 func _process(delta : float) -> void:
 	if wheel_node:
 		wheel_node.position.y = minf(0.0, -spring_current_length)
-		if not is_zero_approx(beam_axle):
-			var wheel_lookat_vector := (opposite_wheel.transform * opposite_wheel.wheel_node.position) - (transform * wheel_node.position)
-			wheel_node.rotation.z = wheel_lookat_vector.angle_to(Vector3.RIGHT * beam_axle) * signf(wheel_lookat_vector.y * beam_axle)
 		wheel_node.rotation.x -= (wrapf(spin * delta, 0, TAU))
 		
 func initialize() -> void:
@@ -97,7 +89,6 @@ func initialize() -> void:
 	current_tire_stiffness = 1000000.0 + 8000000.0 * tire_stiffnesses[surface_type]
 
 func steer(input : float, max_steering_angle : float):
-	input *= steering_ratio
 	rotation.y = (max_steering_angle * (input + (1 - cos(input * 0.5 * PI)) * ackermann)) + toe
 
 func reset_contact(world_position: Vector3) -> void:
@@ -111,7 +102,6 @@ func reset_contact(world_position: Vector3) -> void:
 	spring_force = 0.0
 	abs_enable_time = 0.0
 	last_collider = null
-	limit_spin = false
 
 func process_torque(drive : float, drive_inertia : float, brake_torque : float, allow_abs : bool, delta : float) -> float:
 	## Add the torque the wheel produced last frame from surface friction
@@ -325,9 +315,6 @@ func process_tires(braking : bool, delta : float):
 	force_vector.y *= z_sign
 	if absf(force_vector.y) > absf(max_y_force):
 		force_vector.y = max_y_force * signf(force_vector.y)
-		limit_spin = true
-	else:
-		limit_spin = false
 	
 	if absf(force_vector.x) > max_x_force:
 		force_vector.x = max_x_force * signf(force_vector.x)

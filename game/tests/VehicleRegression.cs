@@ -16,7 +16,7 @@ public partial class VehicleRegression : Node
     {
         CheckDriveSlip();
         CheckTractionStep();
-        CheckSteering();
+        CheckPlayerPedals();
         CheckStability();
         CheckCarAssembly();
         CheckCarTraction();
@@ -117,43 +117,18 @@ public partial class VehicleRegression : Node
         ExpectNear(Call(script, "limit_drive_torque", -10.0, 0.4), -10, "engine braking ignores the traction scale");
     }
 
-    private void CheckSteering()
+    private void CheckPlayerPedals()
     {
-        const float maxAngle = 40f * MathF.PI / 180f;
-        var low = new SteeringFeedback(4, 0, maxAngle, true, 0);
-        var high = low with { ForwardSpeedMps = 30 };
-        var slowResponse = new SteeringController();
-        var fastResponse = new SteeringController();
-        Expect(fastResponse.Update(1, high, 2, 0.1) > slowResponse.Update(1, high, 0.5f, 0.1),
-            "steering response changes how quickly lock builds");
-        ExpectNear(fastResponse.Update(1, low, 2, 1), slowResponse.Update(1, low, 0.5f, 1),
-            "steering response preserves low-speed lock");
-
-        var left = new SteeringController();
-        var right = new SteeringController();
-        ExpectNear(left.Update(-1, high, 1, 0.1), -right.Update(1, high, 1, 0.1),
-            "left and right match");
-        var saturated = high with { FrontSlipRadians = -0.35f };
-        float before = right.Update(1, high, 1, 0.1);
-        float after = right.Update(1, saturated, 1, 0.1);
-        Expect(after < before, "front tyre slip above the threshold unwinds steering");
-        Expect(right.Update(1, high, 1, 0.1) > after, "steering can return when the front tyres regain grip");
-        right.Update(1, high, 1, 3);
-        Expect(right.Update(1, saturated, 1, 0.1) < 1, "front tyre slip releases a held full input");
-
-        var sliding = high with { LateralSpeedMps = 12 };
-        Expect(new SteeringController().Update(0, sliding, 1, 0.1) > 0, "centered input can countersteer");
-        Expect(new SteeringController().Update(-1, sliding, 1, 0.1) <= 0, "countersteer yields to a held direction");
-        ExpectNear(new SteeringController().Update(0, sliding with { Grounded = false }, 1, 0.1), 0,
-            "airborne skips countersteer");
-        ExpectNear(new SteeringController().Update(0, sliding with { ForwardSpeedMps = -30 }, 1, 0.1), 0,
-            "reverse skips forward countersteer");
-        ExpectNear(new SteeringController().Update(0.5f, low, 1, 2), MathF.Pow(0.5f, 1.5f),
-            "partial input follows the GEVP steering curve");
-
-        ExpectNear(PlayerDrivingInput.Steer(true, true, 0.8f), 0, "opposite keys cancel");
-        ExpectNear(PlayerDrivingInput.Steer(false, false, 0.2f), 0.2, "the axis value is not deadzoned twice");
-        ExpectNear(PlayerDrivingInput.Steer(true, false, 0.9f), -1, "a key takes priority over the stick");
+        var forward = PlayerDrivingInput.MapPedals(0.5f, 0f, 0f, true, 1);
+        ExpectNear(forward.Throttle, 0.25f, "player throttle is shaped before reaching the car");
+        var braking = PlayerDrivingInput.MapPedals(0f, 1f, 0f, true, 1);
+        Expect(braking.Direction == DriveDirection.Reverse && braking.Brake == 1f,
+            "the automatic brake pedal requests a safe change to reverse");
+        var reverse = PlayerDrivingInput.MapPedals(0f, 0.5f, 0f, true, -1);
+        ExpectNear(reverse.Throttle, 0.25f, "the brake pedal drives the car after reverse engages");
+        Expect(reverse.Direction == DriveDirection.Unchanged && reverse.Brake == 0f, "holding reverse does not shift again");
+        var manual = PlayerDrivingInput.MapPedals(0f, 1f, 0f, false, 1);
+        Expect(manual.Direction == DriveDirection.Unchanged && manual.Brake == 1f, "manual mode leaves shifts to the driver");
     }
 
     private readonly record struct StabilityState(float Authority, float Accel);
@@ -222,7 +197,7 @@ public partial class VehicleRegression : Node
         float step = Math.Min(maxSteer, 18f * MathF.PI / 180f);
         ExpectNear(car.Get("steering_angle").AsSingle(), step, "wheel actuator slews at 180 deg/s");
         car.Set("steering_angle", 0.0);
-        car.Call("set_driver_command", 0.5, 0, 0, 0, 0, 0);
+        car.Call("set_driver_command", 0.5, 0, 0, 0, 0, 0, (int)DriveDirection.Unchanged);
         car.Call("process_steering", 0.1);
         ExpectNear(car.Get("steering_angle").AsSingle(), -Math.Min(maxSteer * 0.5f, step), "normalized command reaches the wheel actuator");
         if (!car.HasMethod("set_assists"))
@@ -253,7 +228,7 @@ public partial class VehicleRegression : Node
         car.Set("throttle_input", 0.0);
         car.Call("process_clutch", 0.1);
         ExpectNear(car.Get("tcs_scale").AsDouble(), 0.55, "traction recovers after the driver lifts");
-        Expect(!car.Get("tcs_active").AsBool(), "lifting ends the intervention");
+        Expect(!car.Get("tcs_cutting").AsBool(), "lifting releases the traction latch");
 
         car.Set("current_gear", 0);
         car.Call("process_clutch", 0.1);
