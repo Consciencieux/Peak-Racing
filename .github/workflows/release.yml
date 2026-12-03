@@ -155,6 +155,11 @@ jobs:
       - name: Export Windows game
         timeout-minutes: 5
         shell: pwsh
+        env:
+          # Godot 4.7's Windows console wrapper waits for build-server child processes.
+          UseSharedCompilation: 'false'
+          DOTNET_CLI_USE_MSBUILD_SERVER: '0'
+          MSBUILDDISABLENODEREUSE: '1'
         run: |
           $gameDir = Join-Path $PWD 'dist\windows'
           New-Item -ItemType Directory -Force $gameDir | Out-Null
