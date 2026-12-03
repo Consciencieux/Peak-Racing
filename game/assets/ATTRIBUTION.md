@@ -2,6 +2,10 @@
 
 本目录内资源与仓库代码许可相互独立。下列条目记录入库来源、许可和实际改动。
 
+## Noto Sans SC
+
+游戏界面使用 Noto Sans SC Regular 2.004，随游戏分发。字体采用 SIL Open Font License 1.1。[上游字体](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf) · [许可证](fonts/OFL.txt)
+
 ## Mid-Engine Supercar（`vehicles/road_gt/`）
 
 - 名称：Mid-Engine Supercar v2 LOD1
