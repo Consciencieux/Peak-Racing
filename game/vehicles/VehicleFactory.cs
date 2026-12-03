@@ -18,10 +18,7 @@ public static class VehicleFactory
         if (isPlayer) visual.UsePlayerRenderLayer();
         parent.AddChild(body);
         visual.ApplyPaint(color);
-        var sound = GD.Load<PackedScene>("res://addons/gevp/scenes/engine_sound.tscn").Instantiate<AudioStreamPlayer3D>();
-        sound.Set("vehicle", body);
-        if (!isPlayer) sound.UnitSize = 2;
-        body.AddChild(sound);
+        body.AddChild(new EngineAudio { Name = "EngineSound", UnitSize = isPlayer ? 10f : 2f, VolumeDb = -6f });
         return new VehicleHandle(id, body);
     }
 }

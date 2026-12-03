@@ -6,6 +6,10 @@
 
 游戏界面使用 Noto Sans SC Regular 2.004，随游戏分发。字体采用 SIL Open Font License 1.1。[上游字体](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf) · [许可证](fonts/OFL.txt)
 
+## Road GT 引擎声
+
+引擎声由 Ange Yaghi 的 Engine Sim 生成，使用上游的 F136 V8 配置和 `smooth_39.wav` 排气脉冲响应。每个转速的双声道素材分别保存收油与带负载的循环，进入比赛后混为车辆的单声道声源。[固定版本](https://github.com/ange-yaghi/engine-sim/tree/85f7c3b959a908ed5232ede4f1a4ac7eafe6b630) · [MIT 许可证](audio/ENGINE-SIM-LICENSE.txt) · [生成脚本](../../scripts/engine-audio/generate.py)
+
 ## Mid-Engine Supercar（`vehicles/road_gt/`）
 
 - 名称：Mid-Engine Supercar v2 LOD1

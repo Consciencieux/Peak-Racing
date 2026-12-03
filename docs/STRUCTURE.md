@@ -16,10 +16,7 @@ Peak-Racing/
 │   │   └── cars/                正式车型场景与调校
 │   ├── assets/                  车辆与赛道美术；署名见 ATTRIBUTION.md
 │   ├── tests/                   无界面车辆回归场景
-│   ├── addons/gevp/             比赛实际使用的车辆物理脚本与引擎声
-│   │   ├── scenes/              引擎声场景
-│   │   ├── scripts/             车身、车轮与引擎声脚本
-│   │   └── sounds/              引擎采样
+│   ├── addons/gevp/scripts/     车身和车轮物理
 │   └── persistence/             本地设置、成绩与备份
 ├── src/Racing.Core/             可独立于 Godot 运行的 C# 规则库
 │   ├── AI/                      走线曲率与弯前制动
@@ -29,7 +26,7 @@ Peak-Racing/
 ├── tests/Racing.RulesCheck/     起跑线、沿程和切弯规则检查
 ├── third_party/speed-dreams/    Speed Dreams 许可证原文
 ├── docs/                        功能目录、游戏架构与仓库结构
-├── scripts/export-macos.sh      Apple Silicon 版导出脚本
+├── scripts/                    Apple Silicon 导出与引擎声素材生成
 ├── Racing.slnx                  C# 解决方案
 ├── global.json                  .NET SDK 选择
 ├── README.md                    项目入口
@@ -56,6 +53,7 @@ Peak-Racing/
 | 赛道场景、路线与碰撞 | [Street 1](../game/tracks/street_1/) · [Pinabashi Park](../game/tracks/pinabashi/) · [RaceCircuit.cs](../game/tracks/RaceCircuit.cs) |
 | 天空、日照与反射 | [TrackPresentation.tscn](../game/tracks/TrackPresentation.tscn) |
 | 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs) · [VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
+| 引擎声播放与素材生成 | [EngineAudio.cs](../game/vehicles/EngineAudio.cs) · [生成脚本](../scripts/engine-audio/generate.py) |
 | 车漆、制动灯与相机锚点 | [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |
 | 当前使用的车型与调校 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
 | 入库资产署名 | [ATTRIBUTION.md](../game/assets/ATTRIBUTION.md) |

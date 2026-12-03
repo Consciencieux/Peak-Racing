@@ -11,7 +11,7 @@
 
 ## 座舱与驾驶反馈
 
-- [ ] 从转速、负载、轮胎接地和滑移驱动引擎、胎噪、路肩声和风噪。[车辆状态](game/vehicles/VehicleHandle.cs)
+- [ ] 根据车速、轮胎接地和滑移接入胎噪、路肩声与风噪。[车辆状态](game/vehicles/VehicleHandle.cs)
 - [ ] 用实体手柄在 Street 1 试驾，检查带油过弯、弯中制动和出入路缘时的反馈。[功能目录](docs/FEATURES.md)
 
 ## 黄昏、夜间与湿路

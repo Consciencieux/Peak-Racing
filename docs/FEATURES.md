@@ -67,5 +67,6 @@
 | 存档 | 设置和成绩保存在本机，读取失败时主菜单提示并提供清除存档 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
 | 保存失败 | 主菜单说明本次设置和成绩没有保存 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
 | 恢复备份 | 主存档读不出时使用备份，并说明已恢复 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 引擎声 | 每辆车都有独立的引擎声。加速、收油和换挡时，音色随转速和油门变化 | [EngineAudio.cs](../game/vehicles/EngineAudio.cs) |
 | 显示器与音量 | 设置页提供全屏和音量 | [GameRoot.cs](../game/app/GameRoot.cs) |
 | 键位 | 设置页可改键盘和手柄键位、调手柄死区、恢复默认 | [GameRoot.cs](../game/app/GameRoot.Controls.cs) · [InputBindings.cs](../game/input/InputBindings.cs) |

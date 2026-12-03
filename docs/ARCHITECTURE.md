@@ -22,6 +22,10 @@ Jolt 以 120 Hz 更新刚体。轮胎、悬挂和传动使用 Godot Easy Vehicle
 
 弯前自动刹车和手动模式下的刹车提示用同一条速度曲线。当车辆有冲出路面的趋势时，辅助还会按当前行进方向和前方路宽估算回到安全线路所需的转弯半径。自动模式收油并按需补充制动力，手动模式只显示提示。车辆仍在向路外滑行时，自动模式限制继续增加油门。[速度规划](../src/Racing.Core/AI/RacingLine.cs) · [踏板控制](../game/racing/RaceSession.Driving.cs) · [圆弧曲率与前视点](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/)
 
+## 引擎声
+
+Road GT 的音色由 Engine Sim 离线生成。每辆车的 `EngineAudio` 读取 GEVP 当前转速和实际油门，在相邻转速、收油和带负载样本之间交叉混合。播放相位随转速推进，松油和换挡时继续播放。所有车辆使用同一组样本，声音从各自车身位置发出。[引擎声播放](../game/vehicles/EngineAudio.cs) · [素材来源](../game/assets/ATTRIBUTION.md#road-gt-引擎声)
+
 ## 电脑车手
 
 电脑车手沿用 Speed Dreams 的 Simplix 走线思路。赛道提供中、左、右三条走线，每条线按自己的曲率算弯速，并把弯前制动距离沿走线向前一段段推算。制动模型用 GEVP 的轮胎抓地、制动扭矩和空气阻力估算。转弯已经占用的横向抓地，要从可用的制动力里扣掉。[走线和速度](../src/Racing.Core/AI/RacingLine.cs) · [车辆能力](../game/addons/gevp/scripts/vehicle.gd)
