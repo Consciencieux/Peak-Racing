@@ -25,7 +25,7 @@ public partial class RaceSession : Node3D
     private RaceHud hud = null!;
     private Label3D checkpointMarker = null!;
     private double countdown = 3;
-    private int cameraMode;
+    private DrivingView cameraMode;
     private bool resetRequested;
     private bool finished;
 
@@ -40,11 +40,13 @@ public partial class RaceSession : Node3D
 
     public override void _Ready()
     {
-        track = CircuitFactory.Create();
-        CircuitFactory.Build(this, track);
+        var circuit = GD.Load<PackedScene>(options.Circuit.ScenePath).Instantiate<RaceCircuit>();
+        AddChild(circuit);
+        track = circuit.Track;
 
         Color[] colors = [new("e8a42b"), new("d54e43"), new("4b8ac1"), new("e1e4e1"), new("8caa6b"), new("615778"), new("d68152"), new("b0b5b5")];
-        int count = options.TimeTrial ? 1 : colors.Length;
+        bool timeTrial = options.Mode == RaceMode.TimeTrial;
+        int count = timeTrial ? 1 : colors.Length;
         projections = new TrackProjection[count];
 
         for (int index = 0; index < count; index++)
@@ -52,24 +54,24 @@ public partial class RaceSession : Node3D
             bool player = index == 0;
             string id = player ? PlayerId : $"Driver{index}";
             float along = -4 - (index / 2) * 12f - (index % 2) * 3f;
-            float lateral = options.TimeTrial ? 0 : (index % 2 == 0 ? -2 : 2);
-            Vector3 forward = CircuitFactory.ToGodot(track.DirectionAt(along));
+            float lateral = timeTrial ? 0 : (index % 2 == 0 ? -2 : 2);
+            Vector3 forward = TrackCoordinates.ToGodot(track.DirectionAt(along));
             Vector3 right = forward.Cross(Vector3.Up).Normalized();
-            Vector3 position = CircuitFactory.ToGodot(track.PointAt(along)) + right * lateral + Vector3.Up * 0.6f;
+            Vector3 position = TrackCoordinates.ToGodot(track.PointAt(along)) + right * lateral + Vector3.Up * 0.6f;
             var pose = new Transform3D(Basis.LookingAt(forward, Vector3.Up), position);
 
             var car = VehicleFactory.Create(this, id, pose, colors[index], player);
             car.SetAssists(!player || options.Automatic, !player || options.Abs, !player || options.TractionControl, !player || options.StabilityControl);
             car.ApplyInput(new DriverCommand(0, 0, 0, 1));
             cars.Add(car);
-            projections[index] = track.Project(CircuitFactory.ToNumerics(position));
+            projections[index] = track.Project(TrackCoordinates.ToNumerics(position));
         }
         rules = new RaceRules(track, cars.Select(car => car.Id), CheckpointCount, options.Laps,
-            CircuitFactory.GuardrailOffsetFromAsphalt);
+            circuit.CheckpointVergeWidth);
         ObserveCars(establishPositions: true);
         InitializeDrivers();
 
-        camera = new Camera3D { Current = true, Fov = 65, Far = 1000, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off };
+        camera = new Camera3D { Current = true, Fov = 65, Far = 4000, PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off };
         AddChild(camera);
         chaseCamera = new ChaseCamera(camera);
         UpdateCamera(0);
@@ -99,7 +101,7 @@ public partial class RaceSession : Node3D
 
         if (input.IsActionPressed("camera_view"))
         {
-            cameraMode = (cameraMode + 1) % 3;
+            cameraMode = cameraMode == DrivingView.Bumper ? DrivingView.Chase : cameraMode + 1;
             chaseCamera.SnapNext();
             GetViewport().SetInputAsHandled();
         }
@@ -166,7 +168,7 @@ public partial class RaceSession : Node3D
             var car = cars[index];
             bool resetApplied = index == 0 && playerResetPending;
             if (resetApplied && car.ResetPending) continue;
-            var position = CircuitFactory.ToNumerics(car.Body.GlobalPosition);
+            var position = TrackCoordinates.ToNumerics(car.Body.GlobalPosition);
             projections[index] = resetApplied ? track.Project(position) : track.Project(position, projections[index].Segment);
             if (establishPositions || resetApplied)
                 rules.EstablishPosition(car.Id, position, projections[index]);
@@ -180,7 +182,7 @@ public partial class RaceSession : Node3D
         }
     }
 
-    private void UpdateCamera(float delta) => chaseCamera.Update(cars[0].Body, cameraMode, delta);
+    private void UpdateCamera(float delta) => chaseCamera.Update(cars[0], cameraMode, delta);
 
     private void UpdateHud()
     {
@@ -190,10 +192,11 @@ public partial class RaceSession : Node3D
         if (missed != null)
         {
             checkpointMarker.Text = missed;
-            checkpointMarker.Position = CircuitFactory.ToGodot(track.PointAt(rules.CheckpointDistance(player.NextCheckpoint)))
+            checkpointMarker.Position = TrackCoordinates.ToGodot(track.PointAt(rules.CheckpointDistance(player.NextCheckpoint)))
                 + Vector3.Up * 3;
         }
-        hud.ShowRace(cars[0].ReadState(), player, rules.PositionOf(PlayerId), cars.Count, countdown, rules.Elapsed, missed);
+        hud.ShowRace(cars[0].ReadState(), player, rules.PositionOf(PlayerId), cars.Count, countdown, rules.Elapsed, missed,
+            cameraMode == DrivingView.Cockpit);
     }
 
     private static string CheckpointName(RacerProgress player) => player.NextCheckpoint == 0

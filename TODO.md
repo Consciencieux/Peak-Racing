@@ -1,9 +1,31 @@
 # 待办
 
-## 电脑车手调校
+## Road GT 近景
 
-- [ ] **减少电脑车手并排入弯时的碰撞。** 观察八车快赛第一组弯道和超车时的制动与变线，给并排行驶的赛车留出余地。[车手与走线](docs/ARCHITECTURE.md#电脑车手)
+- [x] 核对车型的轮廓、玻璃、灯具、内饰和轮轴，修正入库贴图的红蓝通道。[车型资产](game/assets/vehicles/road_gt/)
+- [x] 把车漆、玻璃和灯具的调校落到车型资源，分别接通示宽灯、制动灯和倒车灯。[车型装配](game/vehicles/cars/road_gt.tscn)
+- [x] 验证四轮挂点和前轮转向，检查八辆赛车的漆面是否独立。[车辆外观](game/vehicles/VehicleVisual.cs)
+- [ ] 在车辆近景中检查刹车盘和卡钳随车轮转动、转向和悬挂行程的位置。[车辆外观](game/vehicles/VehicleVisual.cs)
 
-## 驾驶手感与写实呈现
+## 赛道与比赛
 
-- [ ] **在图形客户端完成默认辅助下的三圈试驾。** 按计划中的低速转向、定圆、直线微调、弯中动力和路面变化场景确认手感，并按实测调整轮胎横向能力。[驾驶和比赛规则](docs/FEATURES.md)
+- [x] 按原尺寸导入 Street 1 的道路、街景和路线，接通路面与护栏碰撞。[赛道场景](game/tracks/street_1/StreetOneCircuit.tscn) · [资产署名](game/assets/ATTRIBUTION.md)
+- [x] 将 Street 1 接入计时赛和八车快赛，检查玩家与七名电脑车手的首圈计时和走线。[比赛流程](game/racing/RaceSession.cs)
+- [x] 接入 Pinabashi Park，在赛前选择赛道、赛制和圈数，并让重赛沿用本场设置。[赛道目录](game/tracks/CircuitDefinition.cs) · [比赛菜单](game/app/GameRoot.cs)
+- [ ] 复查并排入弯、超车和绕行停驶车辆时的碰撞。[电脑车手](game/racing/ComputerDriver.cs)
+
+## 座舱与驾驶反馈
+
+- [x] 从驾驶者眼点加入座舱视角，接通方向盘、仪表和中央后视镜，检查直道和入弯时的视野。[车型装配](game/vehicles/cars/road_gt.tscn) · [视角](game/racing/ChaseCamera.cs)
+- [ ] 从转速、负载、轮胎接地和滑移驱动引擎、胎噪、路肩声和风噪。[车辆状态](game/vehicles/VehicleHandle.cs)
+- [ ] 用实体手柄在 Street 1 试驾，检查带油过弯、弯中制动和出入路缘时的反馈。[驾驶和比赛规则](docs/FEATURES.md)
+
+## 黄昏、夜间与湿路
+
+- [ ] 接通日间、黄昏、夜间与湿路预设，由同一预设控制光照、降雨、路面湿度和抓地力。[赛道场景](game/tracks/)
+- [ ] 检查夜间弯道和制动点，完成湿路上的轮胎水雾、水声、顶棚遮雨与座舱雨天视野。[车辆状态](game/vehicles/VehicleHandle.cs)
+
+## 性能与发布
+
+- [ ] 在 Apple Silicon 上以 1080p、八车、120 Hz 物理检查帧率和帧时间，以稳定接近 60 FPS 为目标调校反射、灯光、雨滴、玻璃和模型细节。[构建与导出](CONTRIBUTING.md)
+- [ ] 完成整圈试驾与八车比赛回放，整理素材署名，并导出可启动的 Apple Silicon 游戏包。[资产署名](game/assets/ATTRIBUTION.md) · [构建与导出](CONTRIBUTING.md)

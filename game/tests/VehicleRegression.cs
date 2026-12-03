@@ -45,8 +45,8 @@ public partial class VehicleRegression : Node
             var wheel = red.Body.GetNode<RayCast3D>(ray);
             Expect(wheel.GetNode(mount).GetChildCount() > 0, $"{ray} has a bound wheel node");
         }
-        Expect(redVisual.GetCameraAnchor(0) != null && redVisual.GetCameraAnchor(1) != null && redVisual.GetCameraAnchor(2) != null,
-            "camera anchors exist on the formal car");
+        foreach (var view in Enum.GetValues<DrivingView>())
+            Expect(redVisual.GetCameraAnchor(view) != null, $"{view} has an anchor on the formal car");
         Expect(PaintOf(red.Body) != PaintOf(blue.Body), "paint materials are independent per car");
         red.Body.GetNode<AudioStreamPlayer3D>("EngineSound").Stop();
         blue.Body.GetNode<AudioStreamPlayer3D>("EngineSound").Stop();

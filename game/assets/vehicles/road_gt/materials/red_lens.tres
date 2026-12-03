@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "lens_red"
+transparency = 1
+albedo_color = Color(0.65, 0.045, 0.025, 0.38)
+metallic_specular = 0.4
+roughness = 0.17

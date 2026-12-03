@@ -15,17 +15,20 @@
 
 原先计划的 Sketchfab `SKYLINE_R32_IMPROVED`（CC BY）因下载需要登录而未采用。
 
-## Asphalt 02（`materials/track/`）
+入库贴图按原始通道顺序修正了转换时对调的红蓝通道。车型资源单独定义车漆、玻璃和灯罩材质，倒车灯装在 Road GT 场景上。车身、内饰和轮组沿用原模型。[车型场景](../vehicles/cars/road_gt.tscn)
 
-- 名称：Asphalt 02
-- 作者：Rob Tuytel / Poly Haven
-- 来源：https://polyhaven.com/a/asphalt_02
-- 许可：CC0 1.0
-- 入库文件：2K `diff`、`nor_gl`、`rough`、`arm` JPG
-- 改动：仅按路径整理，未修改像素内容；物理平铺尺寸按页面标注的约 3 m 宽度使用
+## Street 1（`environment/street_1/`）
 
-## Gravel Road 与 Leafy Grass（`materials/track/`）
+Andrew Sumner 于 2005 年制作赛道和街景。`StreetOne.glb` 内的街景网格、贴图和衍生美术采用 Free Art License。源包为 Speed Dreams 资源清单中的 Street-1 revision 0，SHA-256 为 `21514a20d28de9f18e773a0e2d95d8626ab6374eae296633057f489428cb80c5`。作者声明及原始网格、贴图见源包。[原始资源包](https://files.speed-dreams.net/public/2b072cf0cb12322a3fb83081b8d7db1e) · [资源清单](https://www.speed-dreams.net/assets.json) · [许可证](../../third_party/speed-dreams/Free-Art-License-1.3.txt)
 
-- Gravel Road 由 Amal Kumar 制作，用于碎石路肩。[Poly Haven](https://polyhaven.com/a/gravel_road)
-- Leafy Grass 由 Charlotte Baglioni 制作，用于草地。[Poly Haven](https://polyhaven.com/a/leafy_grass)
-- 两组素材采用 CC0 1.0。仓库使用 1K JPG 的颜色、OpenGL 法线及粗糙度贴图，按原始的 2 米尺度平铺。[许可](https://polyhaven.com/license)
+原始 `street-1.xml` 的文件头署名 Charalampos Alexopoulos（2005 年，Track Editor），采用 GPL-2.0-or-later。该 XML 提供重建柏油路、边带、路缘、护栏、维修通道与 `StreetOneRoute.json` 所用的几何定义。原始 XML 随赛道源包提供。[GPL 许可证](../../third_party/speed-dreams/COPYING.txt) · [中心线数据](../tracks/street_1/StreetOneRoute.json)
+
+共用路面定义与 `concrete.rgb`、`concrete2.rgb`、`pylon1.rgb`、`pylon2.rgb`、`pylon3.rgb`、`tr-road1-pit.rgb` 来自 Speed Dreams 2.4.2 基础资产发行包，SHA-256 为 `de38e166bc469ceaf59d350b9a67ca72b90d912d0adf9d16ebb24505c92fec0c`。作者为 Speed Dreams 贡献者，共用贴图按项目的 Free Art License 声明使用。[基础资产发行包](https://files.speed-dreams.net/public/796b5cc8e16a970f595b1b23c9e9dc2b) · [基础资产源码](https://forge.a-lec.org/speed-dreams/speed-dreams-data) · [上游授权说明](https://torcs.sourceforge.net/licenses/)
+
+Peak Racing 使用 LibreCorsa 的 AGPL-3.0 转换器离线生成 GLB，维持米制与原始道路宽度、坡度及街景坐标。转换按原 `.acc` 恢复草地、路缘、护栏、砂地和轮胎墙的贴图引用，保留原模型中与主路相接的街面，省去原引擎的阴影、刹车痕与走线叠加层。Godot 将贴图保存在导入场景内。[固定转换器源码](https://github.com/librecorsa/librecorsa/blob/db2ae4b0a8c8fd25ee3ecc0c6f17a64ff29a2580/scripts/tracks/extract_sd_track.py) · [转换器许可证](https://github.com/librecorsa/librecorsa/blob/db2ae4b0a8c8fd25ee3ecc0c6f17a64ff29a2580/LICENSE)
+
+## Pinabashi Park（`environment/pinabashi/`）
+
+赛道由 Christophe Guionneau、Bernhard Wymann 和 Eckhard M. Jaeger 制作。场景与贴图采用 Free Art License，路线 XML 采用 GPL-2.0-or-later。源包是 Speed Dreams 资源清单中的 Pinabashi revision 0，SHA-256 为 `0ebae81a6e241a008742514e01ef93117fb0c8ee0b4333dd4f4a61114a899c4c`。[原始资源包](https://files.speed-dreams.net/public/21f37ed6c3fc3d8a4c0a726957b29b13) · [资源清单](https://www.speed-dreams.net/assets.json) · [许可证](../../third_party/speed-dreams/)
+
+沿用 Street 1 的 LibreCorsa 转换器和 Speed Dreams 基础贴图。转换保留原路线及坡度，把 XML 中旧名 `gt1-*` 对应到源包内的同名 `pp-*` 贴图。[中心线数据](../tracks/pinabashi/PinabashiRoute.json)

@@ -81,11 +81,11 @@ public partial class RaceSession
         for (float offset = edgeClearance; offset <= sectionLength - edgeClearance; offset += spawnSpacing)
         {
             float along = progress.Started ? sectionStart + offset : sectionEnd - offset;
-            Vector3 forward = CircuitFactory.ToGodot(track.DirectionAt(along));
+            Vector3 forward = TrackCoordinates.ToGodot(track.DirectionAt(along));
             Vector3 right = forward.Cross(Vector3.Up).Normalized();
             foreach (float lane in new[] { preferredSide, -preferredSide, 0 })
             {
-                Vector3 position = CircuitFactory.ToGodot(track.PointAt(along)) + right * lane + Vector3.Up * 0.7f;
+                Vector3 position = TrackCoordinates.ToGodot(track.PointAt(along)) + right * lane + Vector3.Up * 0.7f;
                 var pose = new Transform3D(Basis.LookingAt(forward, Vector3.Up), position);
                 if (!PlayerResetSpaceIsClear(pose)) continue;
                 ResetPlayerControl();

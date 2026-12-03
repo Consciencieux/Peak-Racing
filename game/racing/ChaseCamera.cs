@@ -18,24 +18,57 @@ public sealed class ChaseCamera
     private float heading;
     private float armLength;
     private bool snap = true;
+    private SubViewport? mirrorView;
+    private Camera3D? mirrorCamera;
 
     public ChaseCamera(Camera3D camera) => this.camera = camera;
 
     public void SnapNext() => snap = true;
 
-    public void Update(RigidBody3D car, int mode, float delta)
+    public void Update(VehicleHandle player, DrivingView mode, float delta)
     {
+        RigidBody3D car = player.Body;
         Transform3D pose = car.GetGlobalTransformInterpolated();
         float smoothing = 1 - MathF.Exp(-delta * 7);
         var visual = car.GetNode<VehicleVisual>("Visual");
-        if (mode == 0)
-            Follow(car, pose, visual.GetCameraAnchor(0).Position, smoothing);
+        if (mode == DrivingView.Chase)
+            Follow(car, pose, visual.GetCameraAnchor(mode).Position, smoothing);
         else
             camera.GlobalTransform = visual.GetCameraAnchor(mode).GetGlobalTransformInterpolated();
 
-        float fov = 65 + Math.Clamp(car.LinearVelocity.Length() * 0.25f, 0, 10);
+        UpdateCockpit(player, visual, mode == DrivingView.Cockpit);
+        float fov = mode == DrivingView.Cockpit ? 65 : 65 + Math.Clamp(car.LinearVelocity.Length() * 0.25f, 0, 10);
         camera.Fov = snap ? fov : Mathf.Lerp(camera.Fov, fov, smoothing);
         snap = false;
+    }
+
+    private void UpdateCockpit(VehicleHandle player, VehicleVisual visual, bool inCockpit)
+    {
+        visual.ShowInstruments(inCockpit, inCockpit ? player.ReadState() : default);
+        if (!inCockpit)
+        {
+            if (mirrorView != null) mirrorView.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            return;
+        }
+
+        if (mirrorView == null)
+        {
+            mirrorView = new SubViewport { Size = new Vector2I(320, 80), GuiDisableInput = true };
+            camera.AddChild(mirrorView);
+            mirrorCamera = new Camera3D
+            {
+                Current = true,
+                Fov = 19,
+                Far = 300,
+                CullMask = camera.CullMask & ~VehicleVisual.PlayerRenderLayer,
+                PhysicsInterpolationMode = Node.PhysicsInterpolationModeEnum.Off
+            };
+            mirrorView.AddChild(mirrorCamera);
+            visual.ConnectMirror(mirrorView.GetTexture());
+        }
+
+        mirrorCamera!.GlobalTransform = visual.RearViewAnchor.GetGlobalTransformInterpolated();
+        mirrorView.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
     }
 
     private void Follow(RigidBody3D car, Transform3D pose, Vector3 anchor, float smoothing)

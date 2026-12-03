@@ -1,17 +1,36 @@
 using Godot;
+using Racing.Core.Driving;
 
 namespace Racing.Game.Vehicles;
 
+public enum DrivingView { Chase, Cockpit, Hood, Bumper }
+
 public partial class VehicleVisual : Node3D
 {
+    public const uint PlayerRenderLayer = 1u << 2;
     private const uint VehicleRenderLayer = 1u << 1;
-    private readonly List<StandardMaterial3D> paintMaterials = [];
-    private readonly List<(StandardMaterial3D Material, float FullBrakeEnergy)> brakeMaterials = [];
+    private const float SteeringWheelTurns = 2.5f;
+    [Export] private StandardMaterial3D paintTemplate = null!;
+    [Export] private StandardMaterial3D rearLampTemplate = null!;
+    [Export] private MeshInstance3D rearLampMesh = null!;
+    [Export] private int rearLampSurface;
+    [Export] private MeshInstance3D reverseLampMesh = null!;
+    [Export] private Node3D steeringWheel = null!;
+    [Export] private Label3D instrument = null!;
+    [Export] private MeshInstance3D mirror = null!;
+    [Export] public Marker3D RearViewAnchor { get; private set; } = null!;
     private readonly List<(Node3D Wheel, Node3D CaliperMount)> suspension = [];
     private RigidBody3D body = null!;
     private Node3D chaseAnchor = null!;
+    private Node3D cockpitAnchor = null!;
     private Node3D hoodAnchor = null!;
     private Node3D bumperAnchor = null!;
+    private StandardMaterial3D paint = null!;
+    private StandardMaterial3D rearLamp = null!;
+    private StandardMaterial3D reverseLamp = null!;
+    private Basis steeringWheelRest;
+    private uint renderLayer = VehicleRenderLayer;
+    private float maxSteer;
     private float displayedBrake = -1;
     private bool bound;
 
@@ -20,6 +39,7 @@ public partial class VehicleVisual : Node3D
         body = GetParent<RigidBody3D>();
         ProcessPriority = 1;
         chaseAnchor = GetNode<Node3D>("CameraChase");
+        cockpitAnchor = GetNode<Node3D>("CameraCockpit");
         hoodAnchor = GetNode<Node3D>("CameraHood");
         bumperAnchor = GetNode<Node3D>("CameraBumper");
         CallDeferred(nameof(SetupVisual));
@@ -30,46 +50,80 @@ public partial class VehicleVisual : Node3D
         if (bound)
             return;
         bound = true;
-        CollectMaterials(GetNode("Model"));
+        paint = (StandardMaterial3D)paintTemplate.Duplicate();
+        BindPaint(GetNode("Model"));
+        rearLamp = (StandardMaterial3D)rearLampTemplate.Duplicate();
+        rearLampMesh.SetSurfaceOverrideMaterial(rearLampSurface, rearLamp);
+        reverseLamp = (StandardMaterial3D)reverseLampMesh.MaterialOverride;
+        reverseLampMesh.Layers = renderLayer;
+        GetNode<MeshInstance3D>("ReverseLampRight").Layers = renderLayer;
+        steeringWheelRest = steeringWheel.Basis;
+        maxSteer = body.Get("max_steering_angle").AsSingle();
         BindWheels();
-        EnhancePaint();
-        UpdateBrakeLights();
+        UpdateLights();
     }
 
     public void ApplyPaint(Color color)
     {
         if (!bound)
             SetupVisual();
-        foreach (StandardMaterial3D paint in paintMaterials)
-            paint.AlbedoColor = color;
+        paint.AlbedoColor = color;
+    }
+
+    internal void UsePlayerRenderLayer() => renderLayer = PlayerRenderLayer;
+
+    public void ConnectMirror(Texture2D image)
+    {
+        mirror.MaterialOverride = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoTexture = image,
+            Uv1Scale = new Vector3(-1, 1, 1),
+            Uv1Offset = Vector3.Right
+        };
+        mirror.Show();
+    }
+
+    public void ShowInstruments(bool visible, VehicleState state)
+    {
+        instrument.Visible = visible;
+        if (!visible) return;
+        string gear = state.Gear < 0 ? "R" : state.Gear == 0 ? "N" : state.Gear.ToString();
+        instrument.Text = $"{gear}    {Mathf.RoundToInt(Math.Abs(state.ForwardSpeed) * 3.6f)} km/h\n{Mathf.RoundToInt(state.EngineRpm)} rpm";
     }
 
     public override void _Process(double delta)
     {
+        if (!bound) return;
         foreach (var (wheel, caliperMount) in suspension)
         {
             caliperMount.Position = wheel.Position;
             caliperMount.Rotation = new Vector3(0, 0, wheel.Rotation.Z);
         }
-        UpdateBrakeLights();
-    }
-
-    private void UpdateBrakeLights()
-    {
-        float glow = Mathf.Clamp(body.Get("brake_amount").AsSingle(), 0, 1);
-        if (glow == displayedBrake) return;
-        displayedBrake = glow;
-        foreach (var (brake, fullBrakeEnergy) in brakeMaterials)
+        UpdateLights();
+        if (maxSteer > 0)
         {
-            brake.EmissionEnabled = glow > 0.05f;
-            brake.EmissionEnergyMultiplier = fullBrakeEnergy * glow;
+            float steer = body.Get("steering_angle").AsSingle() / maxSteer;
+            steeringWheel.Basis = steeringWheelRest * new Basis(Vector3.Up, steer * SteeringWheelTurns * Mathf.Pi);
         }
     }
 
-    public Node3D GetCameraAnchor(int mode) => mode switch
+    private void UpdateLights()
     {
-        1 => hoodAnchor,
-        2 => bumperAnchor,
+        float glow = Mathf.Clamp(body.Get("brake_amount").AsSingle(), 0, 1);
+        if (glow != displayedBrake)
+        {
+            displayedBrake = glow;
+            rearLamp.EmissionEnergyMultiplier = Mathf.Lerp(rearLampTemplate.EmissionEnergyMultiplier, 5, glow);
+        }
+        reverseLamp.EmissionEnabled = body.Get("current_gear").AsInt32() == -1;
+    }
+
+    public Node3D GetCameraAnchor(DrivingView mode) => mode switch
+    {
+        DrivingView.Cockpit => cockpitAnchor,
+        DrivingView.Hood => hoodAnchor,
+        DrivingView.Bumper => bumperAnchor,
         _ => chaseAnchor
     };
 
@@ -105,45 +159,18 @@ public partial class VehicleVisual : Node3D
         suspension.Add((mount, caliperMount));
     }
 
-    private void CollectMaterials(Node root)
+    private void BindPaint(Node root)
     {
         foreach (Node child in root.GetChildren())
-            CollectMaterials(child);
+            BindPaint(child);
         if (root is not MeshInstance3D mesh || mesh.Mesh == null)
             return;
-        mesh.Layers = VehicleRenderLayer;
+        mesh.Layers = renderLayer;
         int surfaces = mesh.Mesh.GetSurfaceCount();
         for (int i = 0; i < surfaces; i++)
         {
-            var material = mesh.GetActiveMaterial(i) as StandardMaterial3D;
-            if (material == null)
-                continue;
-            string name = material.ResourceName;
-            if (string.Equals(name, "paint", StringComparison.OrdinalIgnoreCase))
-            {
-                var paint = (StandardMaterial3D)material.Duplicate();
+            if (mesh.GetActiveMaterial(i) == paintTemplate)
                 mesh.SetSurfaceOverrideMaterial(i, paint);
-                paintMaterials.Add(paint);
-            }
-            else if (name is "light_rear" or "lens_red")
-            {
-                var brake = (StandardMaterial3D)material.Duplicate();
-                brake.Emission = new Color(1f, 0.03f, 0.015f);
-                mesh.SetSurfaceOverrideMaterial(i, brake);
-                brakeMaterials.Add((brake, name == "light_rear" ? 5f : 2.2f));
-            }
-        }
-    }
-
-    private void EnhancePaint()
-    {
-        foreach (StandardMaterial3D paint in paintMaterials)
-        {
-            paint.Metallic = Mathf.Max(paint.Metallic, 0.65f);
-            paint.Roughness = Mathf.Clamp(paint.Roughness, 0.18f, 0.35f);
-            paint.ClearcoatEnabled = true;
-            paint.Clearcoat = 0.65f;
-            paint.ClearcoatRoughness = 0.12f;
         }
     }
 
