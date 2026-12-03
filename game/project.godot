@@ -25,6 +25,10 @@ window/stretch/mode="canvas_items"
 project/assembly_name="Racing.Game"
 project/solution_directory="res://../"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSansSC-Regular.otf"
+
 [physics]
 
 common/physics_ticks_per_second=120
@@ -34,5 +38,6 @@ common/physics_interpolation=true
 
 [rendering]
 
+anti_aliasing/quality/msaa_3d=1
 textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true

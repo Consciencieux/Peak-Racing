@@ -1,0 +1,212 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://addons/gevp/scripts/vehicle.gd" id="1_vehicle"]
+[ext_resource type="Script" path="res://addons/gevp/scripts/wheel.gd" id="2_wheel"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/road_gt/road_gt.glb" id="3_model"]
+[ext_resource type="Script" path="res://vehicles/VehicleVisual.cs" id="4_visual"]
+[ext_resource type="Material" path="res://assets/vehicles/road_gt/materials/paint.tres" id="5_paint"]
+
+[sub_resource type="Curve" id="Curve_torque"]
+_data = [Vector2(0, 0.494505), 0.0, 2.04495, 0, 0, Vector2(0.767241, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.758242), -2.03956, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_assisted_steering"]
+max_domain = 144.0
+_data = [Vector2(0, 1), 0.0, 0.0, 1, 1, Vector2(18, 0.75), 0.0, 0.0, 1, 1, Vector2(75, 0.18), 0.0, 0.0, 1, 1, Vector2(144, 0.12), 0.0, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.9, 0.95, 4.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rear_lamp"]
+albedo_color = Color(0.5, 0.02, 0.02, 1)
+roughness = 0.2
+emission_enabled = true
+emission = Color(1, 0.03, 0.015, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_reverse"]
+resource_local_to_scene = true
+albedo_color = Color(0.64, 0.67, 0.7, 1)
+metallic = 0.35
+roughness = 0.18
+emission = Color(0.91, 0.96, 1, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_reverse"]
+size = Vector3(0.105, 0.021, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="Mat_mirror_housing"]
+albedo_color = Color(0.026, 0.026, 0.027, 1)
+roughness = 0.68
+
+[sub_resource type="BoxMesh" id="Box_mirror_housing"]
+material = SubResource("Mat_mirror_housing")
+size = Vector3(0.224, 0.067, 0.035)
+
+[sub_resource type="QuadMesh" id="Quad_mirror"]
+size = Vector2(0.208, 0.052)
+
+[sub_resource type="BoxMesh" id="Box_mirror_mount"]
+material = SubResource("Mat_mirror_housing")
+size = Vector3(0.026, 0.058, 0.036)
+
+[node name="RoadGt" type="RigidBody3D" node_paths=PackedStringArray("front_left_wheel", "front_right_wheel", "rear_left_wheel", "rear_right_wheel")]
+linear_damp_mode = 1
+linear_damp = 0.0
+script = ExtResource("1_vehicle")
+assisted_steering = SubResource("Curve_assisted_steering")
+front_left_wheel = NodePath("WheelFrontLeft")
+front_right_wheel = NodePath("WheelFrontRight")
+rear_left_wheel = NodePath("WheelRearLeft")
+rear_right_wheel = NodePath("WheelRearRight")
+max_torque = 569.0
+max_rpm = 6500.0
+idle_rpm = 700.0
+torque_curve = SubResource("Curve_torque")
+motor_moment = 0.3
+gear_ratios = Array[float]([3.01, 2.07, 1.43, 1.0, 0.84, 0.5])
+final_drive = 3.45
+reverse_ratio = 3.28
+shift_time = 0.25
+front_torque_split = 0.35
+front_locking_differential_engage_torque = -1.0
+front_brake_bias = 0.60
+vehicle_mass = 1550.0
+front_weight_distribution = 0.42
+center_of_gravity_height_offset = -0.08
+front_spring_length = 0.12
+front_resting_ratio = 0.55
+front_damping_ratio = 0.55
+front_arb_ratio = 0.35
+front_toe = 0.004
+rear_spring_length = 0.12
+rear_resting_ratio = 0.55
+rear_damping_ratio = 0.55
+rear_arb_ratio = 0.25
+rear_toe = 0.004
+tire_stiffnesses = {
+"Dirt": 0.5,
+"Grass": 0.5,
+"Road": 5.2
+}
+coefficient_of_friction = {
+"Dirt": 1.35,
+"Grass": 0.95,
+"Road": 1.6
+}
+longitudinal_grip_ratio = {
+"Dirt": 0.56,
+"Grass": 0.8,
+"Road": 0.55
+}
+cornering_force_fraction = 0.72
+front_tire_radius = 0.331
+rear_tire_radius = 0.355
+front_tire_width = 245.0
+rear_tire_width = 305.0
+coefficient_of_drag = 0.32
+frontal_area = 2.05
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.04)
+shape = SubResource("BoxShape3D_body")
+
+[node name="WheelFrontLeft" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.331, -1.31)
+script = ExtResource("2_wheel")
+wheel_node = NodePath("FrontLeftWheel")
+
+[node name="FrontLeftWheel" type="Node3D" parent="WheelFrontLeft"]
+
+[node name="WheelFrontRight" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0.331, -1.31)
+script = ExtResource("2_wheel")
+wheel_node = NodePath("FrontRightWheel")
+
+[node name="FrontRightWheel" type="Node3D" parent="WheelFrontRight"]
+
+[node name="WheelRearLeft" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.355, 1.39)
+script = ExtResource("2_wheel")
+wheel_node = NodePath("RearLeftWheel")
+
+[node name="RearLeftWheel" type="Node3D" parent="WheelRearLeft"]
+
+[node name="WheelRearRight" type="RayCast3D" parent="." node_paths=PackedStringArray("wheel_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.355, 1.39)
+script = ExtResource("2_wheel")
+wheel_node = NodePath("RearRightWheel")
+
+[node name="RearRightWheel" type="Node3D" parent="WheelRearRight"]
+
+[node name="Visual" type="Node3D" parent="." node_paths=PackedStringArray("rearLampMesh", "reverseLampMesh", "steeringWheel", "instrument", "mirror", "RearViewAnchor")]
+script = ExtResource("4_visual")
+paintTemplate = ExtResource("5_paint")
+rearLampTemplate = SubResource("StandardMaterial3D_rear_lamp")
+rearLampMesh = NodePath("Model/supercar/details")
+rearLampSurface = 11
+reverseLampMesh = NodePath("ReverseLampLeft")
+steeringWheel = NodePath("Model/supercar/steering_wheel")
+instrument = NodePath("Instrument")
+mirror = NodePath("MirrorHousing/RearViewMirror")
+RearViewAnchor = NodePath("CameraRearView")
+
+[node name="Model" parent="Visual" instance=ExtResource("3_model")]
+
+[node name="ReverseLampLeft" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.385, 0.564, 2.25)
+layers = 2
+material_override = SubResource("StandardMaterial3D_reverse")
+mesh = SubResource("BoxMesh_reverse")
+
+[node name="ReverseLampRight" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.385, 0.564, 2.25)
+layers = 2
+material_override = SubResource("StandardMaterial3D_reverse")
+mesh = SubResource("BoxMesh_reverse")
+
+[node name="CameraChase" type="Marker3D" parent="Visual"]
+position = Vector3(0, 2.8, 6.2)
+
+[node name="CameraCockpit" type="Marker3D" parent="Visual"]
+position = Vector3(-0.365, 0.997, 0.18)
+rotation = Vector3(-0.045, 0, 0)
+
+[node name="Instrument" type="Label3D" parent="Visual"]
+visible = false
+position = Vector3(-0.055, 0.826, -0.243)
+layers = 4
+pixel_size = 0.00055
+font_size = 26
+outline_size = 3
+modulate = Color(0.84, 0.92, 0.91, 1)
+
+[node name="MirrorHousing" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.035, 1.068, -0.57)
+layers = 4
+cast_shadow = 0
+mesh = SubResource("Box_mirror_housing")
+
+[node name="Mount" type="MeshInstance3D" parent="Visual/MirrorHousing"]
+position = Vector3(0, 0.049, -0.01)
+layers = 4
+cast_shadow = 0
+mesh = SubResource("Box_mirror_mount")
+
+[node name="RearViewMirror" type="MeshInstance3D" parent="Visual/MirrorHousing"]
+visible = false
+position = Vector3(0, 0, 0.018)
+layers = 4
+cast_shadow = 0
+mesh = SubResource("Quad_mirror")
+
+[node name="CameraRearView" type="Marker3D" parent="Visual"]
+position = Vector3(0, 1.1, 2.27)
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="CameraHood" type="Marker3D" parent="Visual"]
+position = Vector3(0, 1.08, -1.02)
+
+[node name="CameraBumper" type="Marker3D" parent="Visual"]
+position = Vector3(0, 0.55, -2.35)

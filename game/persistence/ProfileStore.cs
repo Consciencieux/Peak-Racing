@@ -2,47 +2,60 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
 using Racing.Game.Controls;
+using Racing.Game.Racing;
 
 namespace Racing.Game.Persistence;
+
+public sealed class LapRecords
+{
+    public double? QuickRace { get; set; }
+    public double? TimeTrial { get; set; }
+}
 
 public sealed class PlayerProfile
 {
     public const float DefaultSteeringDeadzone = 0.18f;
-    public const float DefaultSteeringSensitivity = 1.0f;
 
     public bool Fullscreen { get; set; }
     public bool Automatic { get; set; } = true;
     public bool Abs { get; set; } = true;
     public bool TractionControl { get; set; } = true;
+    public bool SteeringAssist { get; set; } = true;
+    public bool CornerBraking { get; set; } = true;
+    public bool BrakingIndicator { get; set; } = true;
+    public bool StabilityControl { get; set; } = true;
     public float Volume { get; set; } = 0.8f;
     public float SteeringDeadzone { get; set; } = DefaultSteeringDeadzone;
-    public float SteeringSensitivity { get; set; } = DefaultSteeringSensitivity;
     [JsonRequired] public Dictionary<string, BindingOverride> ControlOverrides { get; set; } = new();
-    public double? BestRaceLap { get; set; }
-    public double? BestTimeTrialLap { get; set; }
+    public Dictionary<string, LapRecords> CircuitRecords { get; set; } = new();
 
-    public double? BestLap(bool timeTrial) => timeTrial ? BestTimeTrialLap : BestRaceLap;
+    public double? BestLap(string circuitId, RaceMode mode) =>
+        CircuitRecords.TryGetValue(circuitId, out var records)
+            ? mode == RaceMode.TimeTrial ? records.TimeTrial : records.QuickRace
+            : null;
 
-    public bool RecordLap(bool timeTrial, double seconds)
+    public bool RecordLap(string circuitId, RaceMode mode, double seconds)
     {
-        if (!IsLapTime(seconds) || BestLap(timeTrial) is double best && seconds >= best)
+        if (!IsLapTime(seconds) || BestLap(circuitId, mode) is double best && seconds >= best)
             return false;
-        if (timeTrial)
-            BestTimeTrialLap = seconds;
+        if (!CircuitRecords.TryGetValue(circuitId, out var records))
+            CircuitRecords[circuitId] = records = new LapRecords();
+        if (mode == RaceMode.TimeTrial)
+            records.TimeTrial = seconds;
         else
-            BestRaceLap = seconds;
+            records.QuickRace = seconds;
         return true;
     }
 
     public bool IsValid() =>
         Volume is >= 0 and <= 1 &&
         SteeringDeadzone is >= 0 and <= 0.4f &&
-        SteeringSensitivity is >= 0.5f and <= 2 &&
-        (BestRaceLap is null || IsLapTime(BestRaceLap.Value)) &&
-        (BestTimeTrialLap is null || IsLapTime(BestTimeTrialLap.Value)) &&
+        CircuitRecords is not null && CircuitRecords.Values.All(records =>
+            records is not null && IsLapTime(records.QuickRace) && IsLapTime(records.TimeTrial)) &&
         InputBindings.AreValidOverrides(ControlOverrides);
 
     private static bool IsLapTime(double seconds) => seconds > 0 && seconds <= TimeSpan.MaxValue.TotalSeconds;
+    private static bool IsLapTime(double? seconds) => seconds is null || IsLapTime(seconds.Value);
 }
 
 public sealed class ProfileStore
@@ -74,12 +87,21 @@ public sealed class ProfileStore
 
     public void Save(PlayerProfile profile)
     {
-        if (!NeedsRecovery && !StorageUnavailable) Write(profile);
+        if (NeedsRecovery) return;
+        if (StorageUnavailable)
+        {
+            SaveFailed = true;
+            return;
+        }
+        Write(profile);
     }
 
-    public void Recover(PlayerProfile profile)
+    public bool TryClear(out PlayerProfile fresh)
     {
-        if (NeedsRecovery && Write(profile)) NeedsRecovery = false;
+        fresh = new PlayerProfile();
+        if (!NeedsRecovery || !Write(fresh)) return false;
+        NeedsRecovery = false;
+        return true;
     }
 
     private bool Write(PlayerProfile profile)

@@ -2,6 +2,7 @@ using Godot;
 using Racing.Game.Persistence;
 using Racing.Game.Racing;
 using Racing.Game.Controls;
+using Racing.Game.Tracks;
 
 namespace Racing.Game.App;
 
@@ -13,6 +14,9 @@ public partial class GameRoot : Node
     private Control? page;
     private RaceSession? session;
     private InputBindings bindings = null!;
+    private int selectedCircuit;
+    private RaceMode selectedMode;
+    private int selectedLaps = 1;
     private static readonly Color Ink = new("e8ece8"), Muted = new("9caeb1"), Accent = new("e5a637");
 
     public override void _Ready()
@@ -66,32 +70,98 @@ public partial class GameRoot : Node
     {
         menuLayer.Visible = true;
         VBoxContainer actions = NewPage("Peak Racing");
-        AddButton(actions, "快速比赛", () => ShowEvent(false), true);
-        AddButton(actions, "计时赛", () => ShowEvent(true));
+        AddButton(actions, "比赛", ShowEvent, true);
         AddButton(actions, "设置", () => ShowSettings(ShowMainMenu));
         AddButton(actions, "退出", () => GetTree().Quit());
         AddProfileStatus(actions, showBackup: true);
-        if (store.NeedsRecovery) AddButton(actions, "重建存档…", ConfirmRecovery);
+        if (store.NeedsRecovery) AddButton(actions, "清除存档…", ConfirmRecovery);
     }
 
-    private void ShowEvent(bool timeTrial)
+    private void ShowEvent()
     {
-        VBoxContainer actions = NewPage(timeTrial ? "计时赛" : "快速比赛");
-        actions.AddChild(Text($"{RaceOptions.DefaultLaps} 圈", 19, Ink));
-        if (profile.BestLap(timeTrial) is double best)
-            actions.AddChild(Text($"最佳圈速 {RaceTime.Format(best)}", 17, Ink));
-        AddButton(actions, "开始比赛", () => StartRace(timeTrial), true);
-        AddButton(actions, "设置", () => ShowSettings(() => ShowEvent(timeTrial)));
+        VBoxContainer actions = NewPage("比赛");
+        var circuits = new OptionButton();
+        foreach (var circuit in CircuitDefinition.All)
+            circuits.AddItem(circuit.Name);
+        circuits.Select(selectedCircuit);
+        AddEventField(actions, "赛道", circuits);
+
+        var modes = new OptionButton();
+        modes.AddItem("快速比赛", (int)RaceMode.QuickRace);
+        modes.AddItem("计时赛", (int)RaceMode.TimeTrial);
+        modes.Select(modes.GetItemIndex((int)selectedMode));
+        AddEventField(actions, "赛制", modes);
+
+        var laps = new SpinBox
+        {
+            MinValue = 1, MaxValue = 99, Step = 1, Value = selectedLaps, SelectAllOnFocus = true
+        };
+        AddEventField(actions, "圈数", laps);
+        var lapInput = laps.GetLineEdit();
+        lapInput.AccessibilityName = "圈数";
+        lapInput.GuiInput += input =>
+        {
+            if (input is not (InputEventJoypadButton or InputEventJoypadMotion)) return;
+            if (input.IsActionPressed("ui_left")) laps.Value--;
+            else if (input.IsActionPressed("ui_right")) laps.Value++;
+            else return;
+            lapInput.AcceptEvent();
+        };
+        laps.ValueChanged += value => selectedLaps = (int)value;
+
+        var record = Text("", 17, Ink);
+        actions.AddChild(record);
+        void RefreshRecord()
+        {
+            double? best = profile.BestLap(CircuitDefinition.All[selectedCircuit].Id, selectedMode);
+            record.Visible = best.HasValue;
+            if (best.HasValue) record.Text = $"最佳圈速 {RaceTime.Format(best.Value)}";
+        }
+
+        circuits.ItemSelected += index => { selectedCircuit = (int)index; RefreshRecord(); };
+        modes.ItemSelected += index => { selectedMode = (RaceMode)modes.GetItemId((int)index); RefreshRecord(); };
+        RefreshRecord();
+        AddButton(actions, "开始比赛", () =>
+        {
+            laps.Apply();
+            StartRace(new RaceOptions(CircuitDefinition.All[selectedCircuit], selectedMode, selectedLaps)
+            {
+                SteeringAssist = profile.SteeringAssist,
+                CornerBraking = profile.CornerBraking,
+                BrakingIndicator = profile.BrakingIndicator,
+                Automatic = profile.Automatic,
+                Abs = profile.Abs,
+                TractionControl = profile.TractionControl,
+                StabilityControl = profile.StabilityControl,
+                CameraHint = bindings.Hint("camera_view"),
+                ResetHint = bindings.Hint("reset_car")
+            });
+        }, true);
+        AddButton(actions, "驾驶设置", () => { laps.Apply(); ShowDrivingAssists(ShowEvent); });
         AddButton(actions, "返回", ShowMainMenu);
         AddProfileStatus(actions);
+    }
+
+    private static void AddEventField(VBoxContainer actions, string title, Control field)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 14);
+        actions.AddChild(row);
+        var label = Text(title, 17, Ink);
+        label.CustomMinimumSize = new Vector2(76, 0);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(label);
+        field.AccessibilityName = title;
+        field.CustomMinimumSize = new Vector2(0, 44);
+        field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        field.AddThemeFontSizeOverride("font_size", 18);
+        row.AddChild(field);
     }
 
     private void ShowSettings(Action back)
     {
         VBoxContainer actions = NewPage("设置");
-        AddToggle(actions, "自动换挡", profile.Automatic, value => profile.Automatic = value);
-        AddToggle(actions, "防抱死（ABS）", profile.Abs, value => profile.Abs = value);
-        AddToggle(actions, "牵引力控制（TCS）", profile.TractionControl, value => profile.TractionControl = value);
+        AddButton(actions, "驾驶辅助", () => ShowDrivingAssists(() => ShowSettings(back)));
         AddToggle(actions, "全屏", profile.Fullscreen, value => { profile.Fullscreen = value; ApplyDisplay(); });
         actions.AddChild(Text("音量", 17, Muted));
         var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = profile.Volume, CustomMinimumSize = new Vector2(340, 30) };
@@ -102,19 +172,61 @@ public partial class GameRoot : Node
         AddProfileStatus(actions);
     }
 
+    private void ShowDrivingAssists(Action back)
+    {
+        var actions = NewPage("驾驶辅助");
+        var preset = new OptionButton();
+        preset.AddItem("标准");
+        preset.AddItem("手动刹车");
+        preset.AddItem("自定义");
+        preset.SetItemDisabled(2, true);
+        void RefreshPreset()
+        {
+            bool defaults = profile.Automatic && profile.Abs && profile.TractionControl &&
+                profile.StabilityControl && profile.SteeringAssist && profile.BrakingIndicator;
+            preset.Select(defaults ? (profile.CornerBraking ? 0 : 1) : 2);
+        }
+        AddEventField(actions, "预设", preset);
+        void Toggle(string label, bool initial, Action<bool> set) =>
+            AddToggle(actions, label, initial, value => { set(value); RefreshPreset(); });
+        Toggle("自动换挡", profile.Automatic, v => profile.Automatic = v);
+        Toggle("防抱死（ABS）", profile.Abs, v => profile.Abs = v);
+        Toggle("牵引力控制（TCS）", profile.TractionControl, v => profile.TractionControl = v);
+        Toggle("稳定辅助", profile.StabilityControl, v => profile.StabilityControl = v);
+        Toggle("转向辅助", profile.SteeringAssist, v => profile.SteeringAssist = v);
+        Toggle("弯前自动刹车", profile.CornerBraking, v => profile.CornerBraking = v);
+        Toggle("刹车提示", profile.BrakingIndicator, v => profile.BrakingIndicator = v);
+        RefreshPreset();
+        preset.ItemSelected += index =>
+        {
+            profile.Automatic = profile.Abs = profile.TractionControl = profile.StabilityControl = profile.SteeringAssist = true;
+            profile.CornerBraking = index == 0;
+            profile.BrakingIndicator = true;
+            ShowDrivingAssists(back);
+        };
+        AddButton(actions, "完成", () => { store.Save(profile); back(); }, true);
+    }
+
     private void ConfirmRecovery()
     {
         var dialog = new ConfirmationDialog
         {
-            Title = "重建存档",
-            DialogText = "覆盖损坏的存档，保存当前设置和成绩？",
+            Title = "清除存档",
+            DialogText = "存档无法读取。清除后，已有的设置和成绩会丢失。",
             DialogAutowrap = true,
-            OkButtonText = "重建",
+            OkButtonText = "清除存档",
             CancelButtonText = "取消"
         };
         dialog.Confirmed += () =>
         {
-            store.Recover(profile);
+            if (store.TryClear(out PlayerProfile fresh))
+            {
+                profile = fresh;
+                bindings = new InputBindings(profile);
+                bindings.Apply();
+                ApplyDisplay();
+                ApplyVolume();
+            }
             dialog.QueueFree();
             ShowMainMenu();
         };
@@ -126,51 +238,47 @@ public partial class GameRoot : Node
 
     private void AddProfileStatus(VBoxContainer actions, bool showBackup = false)
     {
-        string? status = store.SaveFailed ? "保存失败。请检查磁盘空间和写入权限。" :
-            store.StorageUnavailable && store.RecoveredBackup ? "已载入备份，无法保存。" :
-            store.StorageUnavailable ? "无法读取存档。请检查文件权限。" :
-            store.NeedsRecovery ? "存档损坏，无法保存。" :
-            showBackup && store.RecoveredBackup ? "已载入备份存档。" : null;
+        string? status = store.NeedsRecovery ? (store.SaveFailed ? "未能清除存档，请重试。" : "存档无法读取。") :
+            store.SaveFailed ? "设置和成绩这次没有保存。" :
+            store.StorageUnavailable && !store.RecoveredBackup ? "存档无法读取。" :
+            showBackup && store.RecoveredBackup ? "已恢复上次的设置和成绩。" : null;
         if (status != null) actions.AddChild(Text(status, 16, Accent));
     }
 
-    private void StartRace(bool timeTrial)
+    private void StartRace(RaceOptions options)
     {
         if (session != null) return;
-        var options = new RaceOptions
-        {
-            TimeTrial = timeTrial,
-            Automatic = profile.Automatic,
-            Abs = profile.Abs,
-            TractionControl = profile.TractionControl,
-            SteeringSensitivity = profile.SteeringSensitivity,
-            CameraHint = bindings.Hint("camera_view"),
-            ResetHint = bindings.Hint("reset_car")
-        };
         menuLayer.Visible = false;
-        session = new RaceSession(options, (bestLap, position) => FinishRace(timeTrial, bestLap, position), LeaveRace);
+        session = new RaceSession(options, bestLap => RecordLap(options, bestLap),
+            (bestLap, position, penalty) => FinishRace(options, bestLap, position, penalty), LeaveRace);
         AddChild(session);
     }
 
-    private void FinishRace(bool timeTrial, double bestLap, int position)
+    private void RecordLap(RaceOptions options, double bestLap)
+    {
+        if (profile.RecordLap(options.Circuit.Id, options.Mode, bestLap) || store.SaveFailed || store.RecoveredBackup)
+            store.Save(profile);
+    }
+
+    private void FinishRace(RaceOptions options, double bestLap, int position, double penalty)
     {
         RaceSession? completed = session;
         Callable.From(() =>
         {
             if (completed == null || session != completed) return;
-            if (profile.RecordLap(timeTrial, bestLap) || store.SaveFailed || store.RecoveredBackup)
-                store.Save(profile);
             RemoveRace();
-            ShowResults(timeTrial, bestLap, position);
+            ShowResults(options, bestLap, position, penalty);
         }).CallDeferred();
     }
 
-    private void ShowResults(bool timeTrial, double bestLap, int position)
+    private void ShowResults(RaceOptions options, double bestLap, int position, double penalty)
     {
         menuLayer.Visible = true;
-        VBoxContainer actions = NewPage(timeTrial ? "成绩" : $"第 {position} 名");
+        VBoxContainer actions = NewPage(options.Mode == RaceMode.TimeTrial ? "成绩" : $"第 {position} 名");
         actions.AddChild(Text(double.IsFinite(bestLap) ? $"最佳圈速 {RaceTime.Format(bestLap)}" : "无有效圈速", 19, Ink));
-        AddButton(actions, "重赛", () => StartRace(timeTrial), true);
+        if (penalty > 0) actions.AddChild(Text($"罚时 {penalty:0.00} 秒", 19, Ink));
+        AddButton(actions, "重赛", () => StartRace(options), true);
+        AddButton(actions, "比赛设置", ShowEvent);
         AddButton(actions, "主菜单", ShowMainMenu);
         AddProfileStatus(actions);
     }

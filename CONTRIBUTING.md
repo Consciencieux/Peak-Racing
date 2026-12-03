@@ -1,5 +1,7 @@
 # 构建与导出
 
+环境版本、构建、测试和导出都在本文件。
+
 ## Godot 和 .NET
 
 场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。[global.json](global.json) · [Racing.Game.csproj](game/Racing.Game.csproj)
@@ -19,11 +21,29 @@ dotnet --version
 
 ```sh
 dotnet build Racing.slnx
-godot --headless --path game --editor --import
+godot --headless --path game --editor --import --quit
 godot --path game
 ```
 
 这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。
+
+## 测试
+
+车辆、牵引力和转向执行器的回归在 Godot 里跑，成功时打印 `Vehicle regression checks passed` 并以 `0` 退出：
+
+```sh
+godot --headless --path game res://tests/VehicleRegression.tscn
+```
+
+起跑线、沿程、切弯和罚时规则不启动 Godot，成功时打印 `Race rule checks passed`：
+
+```sh
+dotnet run --project tests/Racing.RulesCheck
+```
+
+## 资产规范
+
+车辆 GLB 按米制整理，根缩放 `(1,1,1)`，Godot 前方 `-Z`、上方 `+Y`，车漆材质名为 `paint`。入库来源与许可写在 [ATTRIBUTION.md](game/assets/ATTRIBUTION.md)。
 
 ## 桌面导出
 
@@ -34,7 +54,9 @@ mkdir -p dist/windows dist/linux dist/macos
 godot --headless --path game --editor --import
 godot --headless --path game --export-release "Windows x64" "../dist/windows/Peak Racing.exe"
 godot --headless --path game --export-release "Linux x64" ../dist/linux/PeakRacing.x86_64
-godot --headless --path game --export-release "macOS" ../dist/macos/PeakRacing.zip
+sh scripts/export-macos.sh
 ```
 
-Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。macOS 生成包含 Apple Silicon 与 Intel 架构的 ZIP，使用临时签名供本地开发。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html)
+Windows 和 Linux 的可执行文件、数据包与 .NET 运行组件一起放在平台目录内，整目录交给玩家。
+
+macOS 包只支持 Apple Silicon（arm64）。[导出脚本](scripts/export-macos.sh) 从本机已安装的 Godot 模板生成项目专用的 arm64 模板，再用系统自带的 `codesign` 签名，输出 `dist/macos/PeakRacing.zip`。Godot 安装在其他位置时，可用 `GODOT_BIN` 指定可执行文件。公开分发时使用 Developer ID 签名和公证。[Godot 导出指南](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [macOS 签名与公证](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_macos.html)
