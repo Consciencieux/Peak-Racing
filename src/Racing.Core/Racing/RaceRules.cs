@@ -8,10 +8,12 @@ public sealed class RacerProgress
     internal RacerProgress(int gridPosition) => GridPosition = gridPosition;
 
     internal int GridPosition { get; }
-    internal Vector3? LastPosition { get; set; }
+    internal (Vector3 Position, float Along)? LastSample { get; set; }
+    internal float CourseAlong { get; set; }
     public bool Started { get; internal set; }
     public int Laps { get; internal set; }
     public int NextCheckpoint { get; internal set; }
+    public bool MissedCheckpoint { get; internal set; }
     public bool CurrentLapValid { get; internal set; } = true;
     public double LapStart { get; internal set; }
     public double BestLap { get; internal set; } = double.PositiveInfinity;
@@ -23,23 +25,23 @@ public sealed class RacerProgress
 public sealed class RaceRules
 {
     private readonly record struct Checkpoint(float Along, Vector3 Center, Vector3 Forward, Vector3 Right);
+    private readonly record struct Crossing(int Index, float Fraction, bool Forward);
 
     private readonly Dictionary<string, RacerProgress> racers;
     private readonly LoopTrack track;
     private readonly Checkpoint[] checkpoints;
     private readonly int totalLaps;
-    private readonly float trackLimitSquared;
+    private readonly float raceHalfWidth;
     private double previousTime;
 
     public double Elapsed { get; private set; }
 
-    public RaceRules(LoopTrack track, IEnumerable<string> vehicleIds, int checkpointCount, int totalLaps)
+    public RaceRules(LoopTrack track, IEnumerable<string> vehicleIds, int checkpointCount, int totalLaps, float vergeWidth)
     {
         if (checkpointCount < 2 || totalLaps < 1) throw new ArgumentOutOfRangeException();
         this.track = track;
         this.totalLaps = totalLaps;
-        float trackLimit = track.Width / 2 + 0.15f;
-        trackLimitSquared = trackLimit * trackLimit;
+        raceHalfWidth = track.Width / 2 + vergeWidth;
         racers = vehicleIds.Select((id, grid) => (id, grid))
             .ToDictionary(entry => entry.id, entry => new RacerProgress(entry.grid));
 
@@ -71,34 +73,79 @@ public sealed class RaceRules
     public void EstablishPosition(string id, Vector3 position, TrackProjection projection)
     {
         var racer = racers[id];
-        racer.LastPosition = position;
-        racer.Distance = RaceDistance(racer, projection.Along);
+        var (entry, exit) = ActiveSection(racer);
+        float reference = (entry + exit) / 2;
+        racer.LastSample = (position, projection.Along);
+        racer.CourseAlong = reference + track.SignedDistance(reference, projection.Along);
+        racer.MissedCheckpoint = false;
+        UpdateRaceDistance(racer, projection);
     }
 
-    public void Observe(string id, Vector3 position, TrackProjection projection)
+    public void Observe(string id, Vector3 position, TrackProjection projection, bool outsideTrackLimits)
     {
         var racer = racers[id];
         if (racer.Finished) return;
 
-        if (racer.LastPosition is Vector3 from)
+        if (racer.LastSample is not { } sample)
         {
-            var checkpoint = checkpoints[racer.NextCheckpoint];
-            float before = Vector3.Dot(from - checkpoint.Center, checkpoint.Forward);
-            float after = Vector3.Dot(position - checkpoint.Center, checkpoint.Forward);
-            if (before < 0 && after >= 0)
-            {
-                float fraction = -before / (after - before);
-                var crossing = Vector3.Lerp(from, position, fraction) - checkpoint.Center;
-                if (MathF.Abs(Vector3.Dot(crossing, checkpoint.Right)) <= track.Width / 2 &&
-                    MathF.Abs(crossing.Y) <= 3)
-                    PassCheckpoint(racer, previousTime + (Elapsed - previousTime) * fraction);
-            }
+            EstablishPosition(id, position, projection);
+            return;
         }
 
-        if (racer.Started && !racer.Finished && projection.DistanceSquared > trackLimitSquared)
-            racer.CurrentLapValid = false;
-        racer.LastPosition = position;
-        racer.Distance = RaceDistance(racer, projection.Along);
+        racer.CourseAlong += track.SignedDistance(sample.Along, projection.Along);
+        if (racer.Started) racer.CurrentLapValid &= !outsideTrackLimits;
+        ObserveCrossings(racer, sample.Position, position, projection.Along, outsideTrackLimits);
+        racer.LastSample = (position, projection.Along);
+        UpdateRaceDistance(racer, projection);
+    }
+
+    private void ObserveCrossings(RacerProgress racer, Vector3 from, Vector3 to, float along, bool outsideTrackLimits)
+    {
+        Span<Crossing> crossings = checkpoints.Length <= 32
+            ? stackalloc Crossing[checkpoints.Length]
+            : new Crossing[checkpoints.Length];
+        int count = 0;
+        for (int index = 0; index < checkpoints.Length; index++)
+        {
+            var gate = checkpoints[index];
+            float before = Vector3.Dot(from - gate.Center, gate.Forward);
+            float after = Vector3.Dot(to - gate.Center, gate.Forward);
+            if ((before < 0) == (after < 0)) continue;
+
+            float fraction = -before / (after - before);
+            Vector3 atGate = Vector3.Lerp(from, to, fraction) - gate.Center;
+            float lateral = MathF.Abs(Vector3.Dot(atGate, gate.Right));
+            if (lateral > raceHalfWidth || MathF.Abs(atGate.Y) > 3) continue;
+
+            crossings[count++] = new Crossing(index, fraction, before < 0);
+        }
+
+        crossings = crossings[..count];
+        if (count > 1) crossings.Sort(static (a, b) => a.Fraction.CompareTo(b.Fraction));
+        foreach (var crossing in crossings)
+        {
+            if (crossing.Index == 0)
+            {
+                if (!crossing.Forward || racer.NextCheckpoint != 0) continue;
+                double time = previousTime + (Elapsed - previousTime) * crossing.Fraction;
+                CrossStartLine(racer, time, outsideTrackLimits);
+                racer.CourseAlong = track.SignedDistance(0, along);
+                if (racer.Finished) break;
+                continue;
+            }
+
+            if (!racer.Started) continue;
+            int afterGate = (crossing.Index + 1) % checkpoints.Length;
+            if (crossing.Forward && racer.NextCheckpoint == crossing.Index)
+                racer.NextCheckpoint = afterGate;
+            else if (!crossing.Forward && racer.NextCheckpoint == afterGate)
+                racer.NextCheckpoint = crossing.Index;
+            else
+                continue;
+
+            float gateAlong = checkpoints[crossing.Index].Along;
+            racer.CourseAlong = gateAlong + track.SignedDistance(gateAlong, along);
+        }
     }
 
     public int PositionOf(string id)
@@ -122,36 +169,49 @@ public sealed class RaceRules
         return place;
     }
 
-    private void PassCheckpoint(RacerProgress racer, double time)
+    private void CrossStartLine(RacerProgress racer, double time, bool outsideTrackLimits)
     {
-        if (racer.NextCheckpoint == 0)
+        if (racer.Started)
         {
-            if (racer.Started)
+            if (racer.CurrentLapValid)
+                racer.BestLap = Math.Min(racer.BestLap, time - racer.LapStart);
+            if (++racer.Laps == totalLaps)
             {
-                if (racer.CurrentLapValid) racer.BestLap = Math.Min(racer.BestLap, time - racer.LapStart);
-                if (++racer.Laps == totalLaps) racer.FinishTime = time;
+                racer.FinishTime = time;
+                return;
             }
-
-            racer.Started = true;
-            racer.LapStart = time;
-            racer.CurrentLapValid = true;
         }
 
-        racer.NextCheckpoint = (racer.NextCheckpoint + 1) % checkpoints.Length;
+        racer.Started = true;
+        racer.NextCheckpoint = 1;
+        racer.LapStart = time;
+        racer.CurrentLapValid = !outsideTrackLimits;
     }
 
-    private float RaceDistance(RacerProgress racer, float along)
+    private (float Entry, float Exit) ActiveSection(RacerProgress racer)
     {
-        if (racer.Finished) return totalLaps * track.Length;
-        if (!racer.Started) return Math.Min(0, track.SignedDistance(0, along));
-
         int next = racer.NextCheckpoint;
-        int previous = (next + checkpoints.Length - 1) % checkpoints.Length;
-        float start = checkpoints[previous].Along;
-        float end = next == 0 ? track.Length : checkpoints[next].Along;
-        // Unwrap the projection about the current sector to keep the start-line seam continuous.
-        float center = (start + end) / 2;
-        float lapDistance = center + track.SignedDistance(center, along);
-        return racer.Laps * track.Length + Math.Clamp(lapDistance, start, end);
+        float beforeStart = checkpoints[^1].Along - track.Length;
+        if (!racer.Started) return (beforeStart, 0);
+        if (next == 0) return (checkpoints[^1].Along, track.Length);
+        if (next == 1) return (beforeStart, checkpoints[1].Along);
+        return (checkpoints[next - 1].Along, checkpoints[next].Along);
+    }
+
+    private void UpdateRaceDistance(RacerProgress racer, TrackProjection projection)
+    {
+        if (racer.Finished)
+        {
+            racer.Distance = totalLaps * track.Length;
+            return;
+        }
+
+        var (entry, exit) = ActiveSection(racer);
+        // Allow the centreline projection and the physical gate to disagree briefly in a bend.
+        racer.MissedCheckpoint = racer.CourseAlong > exit &&
+            (racer.MissedCheckpoint || racer.CourseAlong > exit + track.Width / 2);
+        if (projection.DistanceSquared <= raceHalfWidth * raceHalfWidth
+            && racer.CourseAlong >= entry && racer.CourseAlong <= exit)
+            racer.Distance = racer.Laps * track.Length + racer.CourseAlong;
     }
 }

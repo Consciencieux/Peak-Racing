@@ -15,24 +15,6 @@ extends RigidBody3D
 @export var rear_right_wheel : Wheel
 
 @export_group("Steering")
-## The rate that the steering input changes in order to smooth
-## out direction changes to the wheel.
-## Steering input is between -1 and 1. Speed is in units per second.
-@export var steering_speed := 4.25
-## The rate that the steering input changes when steering back to center.
-## Speed is in units per second.
-@export var countersteer_speed := 11.0
-## Reduces steering input based on the vehicle's speed.
-## Steering speed is divided by the velocity at this magnitude.
-## The larger the number, the slower the steering at speed.
-@export var steering_speed_decay := 0.20
-## Further steering input is prevented if the wheels' lateral slip is greater than this number.
-@export var steering_slip_assist := 0.15
-## The magnitude to adjust steering toward the direction of travel based on the vehicle's lateral velocity.
-@export var countersteer_assist := 0.9
-## Steering input is raised to the power of this number.
-## This has the effect of slowing steering input near the limits.
-@export var steering_exponent := 1.5
 ## The maximum steering angle in radians.
 ## [br][br]
 ## [b]Note:[/b] This property is edited in the inspector in degrees. If you want to use degrees in a script, use [code]deg_to_rad[/code].
@@ -54,19 +36,24 @@ extends RigidBody3D
 ## The rate the throttle input changes to smooth input.
 ## Throttle input is between 0 and 1. Speed is in units per second.
 @export var throttle_speed := 20.0
-## Multiply the throttle speed by this based on steering input.
-@export var throttle_steering_adjust := 0.1
 ## The rate braking input changes to smooth input.
 ## Braking input is between 0 and 1. Speed is in units per second.
 @export var braking_speed := 10.0
-## Multiplies the automatically calculated brake force.
-@export var brake_force_multiplier := 1.0
 ## Ratio of total brake force applied as front wheels : back wheels. If this value is
 ## below 0.0, this value will be automatically calculated instead.
 @export var front_brake_bias := -1.0
-## Prevents engine power from causing the tires to slip beyond this value.
-## Values below 0 disable the effect.
-@export var traction_control_max_slip := 8.0
+## Cuts drive torque when driven, grounded tires spin faster than the road.
+@export var enable_tcs := true
+## Drive slip where traction control starts cutting. The raw tire slip keeps its own sign.
+@export var tcs_slip_engage := 0.12
+## Drive slip where a cut already in progress releases.
+@export var tcs_slip_release := 0.08
+## How fast the drive scale falls, per second.
+@export var tcs_cut_rate := 6.0
+## How fast the drive scale returns, per second.
+@export var tcs_recover_rate := 1.5
+## Share of the requested drive torque retained at maximum intervention.
+@export_range(0.0, 1.0, 0.01) var tcs_min_drive_scale := 0.30
 
 @export_subgroup("Front Axle", "front_")
 ## How long the ABS releases the brake, in seconds, when the
@@ -85,16 +72,8 @@ extends RigidBody3D
 @export var rear_abs_spin_difference_threshold := 12.0
 
 @export_group("Stability")
-## Stability applies torque forces to the vehicle body when the body angle
-## relative to the direction of travel exceeds a threshold.
+## Yaw correction for a spinning slide. The player switch sets this directly.
 @export var enable_stability := true
-## The yaw angle the vehicle must reach before stability is applied.
-## Based on the dot product, 0 being straight, 1 being 90 degrees
-@export var stability_yaw_engage_angle := 0.0
-## Strength multiplier for the applied yaw correction.
-@export var stability_yaw_strength := 6.0
-## Additional strength multiplier for a grounded vehicle to overcome traction.
-@export var stability_yaw_ground_multiplier := 2.0
 ## A multiplier for the torque used to keep the vehicle upright while airborne.
 @export var stability_upright_spring := 1.0
 ## A multiplier for the torque used to dampen rotation while airborne.
@@ -112,8 +91,6 @@ extends RigidBody3D
 @export var torque_curve : Curve
 ## Variable motor drag based on RPM.
 @export var motor_drag := 0.005
-## Constant motor drag.
-@export var motor_brake := 10.0
 ## Moment of inertia for the motor.
 @export var motor_moment := 0.5
 ## The motor will use this rpm when launching from a stop.
@@ -133,9 +110,6 @@ extends RigidBody3D
 @export var shift_time := 0.3
 ## Enables automatic gear changes
 @export var automatic_transmission := true
-## Timer to prevent the automatic gear shifts changing gears too quickly 
-## in milliseconds
-@export var automatic_time_between_shifts := 1000.0
 ## Drivetrain inertia
 @export var gear_inertia := 0.02
 
@@ -287,6 +261,8 @@ extends RigidBody3D
 ## Surface detection uses node groups to identify the surface, so make sure
 ## your staticbodies and rigidbodies belong to one of these groups.
 @export var longitudinal_grip_ratio := { "Road" : 0.5, "Dirt": 0.5, "Grass" : 0.5}
+## Fraction of the static tire force used to estimate sustained cornering.
+@export_range(0.0, 1.0, 0.01) var cornering_force_fraction := 1.0
 @export_subgroup("Front Axle", "front_")
 ## Tire radius in meters
 @export var front_tire_radius := 0.3
@@ -330,6 +306,7 @@ extends RigidBody3D
 @export var frontal_area := 2.0
 
 const ANGULAR_VELOCITY_TO_RPM := 60.0 / TAU
+const DIRECTION_CHANGE_SPEED := 1.0
 
 var wheel_array : Array[Wheel] = []
 var axles : Array[Axle] = []
@@ -345,7 +322,6 @@ var handbrake_input := 0.0
 var clutch_input := 0.0
 var enable_abs := true
 var arcade_pedals := false
-var use_steering_assists := true
 var reset_pending := false
 var _reset_pose := Transform3D.IDENTITY
 ################################################################
@@ -356,9 +332,7 @@ var previous_global_position := Vector3.ZERO
 var speed := 0.0
 var motor_rpm := 0.0
 
-var steering_amount := 0.0
-var steering_exponent_amount := 0.0
-var true_steering_amount := 0.0
+var steering_angle := 0.0
 var throttle_amount := 0.0
 var brake_amount := 0.0
 var clutch_amount := 0.0
@@ -372,7 +346,6 @@ var complete_shift_delta_time := 0.0
 var last_shift_delta_time := 0.0
 var average_drive_wheel_radius := 0.0
 var current_torque_split := 0.0
-var true_torque_split := 0.0
 var brake_force := 0.0
 var max_brake_force := 0.0
 var handbrake_force := 0.0
@@ -380,9 +353,11 @@ var max_handbrake_force := 0.0
 var is_braking := false
 var motor_is_redline := false
 var is_shifting := false
-var is_up_shifting := false
 var need_clutch := false
 var tcs_active := false
+var tcs_scale := 1.0
+var tcs_cutting := false
+var stability_authority := 0.0
 var stability_active := false
 var stability_yaw_torque := 0.0
 var stability_torque_vector := Vector3.ZERO
@@ -401,7 +376,6 @@ class Axle:
 	var handbrake := false
 	var brake_bias := 0.5
 	var rotation_split := 0.5
-	var applied_split := 0.5
 	var torque_vectoring := 0.0
 	var suspension_compression_left := 0.0
 	var suspension_compression_right := 0.0
@@ -411,7 +385,8 @@ class Axle:
 	func get_spin() -> float:
 		var spin := 0.0
 		for wheel in wheels:
-			spin = maxf(spin, wheel.spin)
+			if absf(wheel.spin) > absf(spin):
+				spin = wheel.spin
 		return spin * tire_size_correction
 	
 	func get_average_spin() -> float:
@@ -420,11 +395,71 @@ class Axle:
 			spin += wheel.spin
 		return spin / wheels.size()
 	
-	func get_max_wheel_slip_y() -> float:
-		var slip := 0.0
-		for wheel in wheels:
-			slip = maxf(slip, wheel.slip_vector.y)
-		return slip
+static func step_tcs(scale: float, cutting: bool, drive_slip: float, enabled: bool, delta: float, engage := 0.12, release := 0.08, cut_rate := 6.0, recover_rate := 1.5, min_drive_scale := 0.30) -> Dictionary:
+	if not enabled:
+		return {"scale": 1.0, "cutting": false}
+	if not cutting and drive_slip >= engage:
+		cutting = true
+	elif cutting and drive_slip <= release:
+		cutting = false
+	var target := 1.0
+	if cutting:
+		var excess := maxf(0.0, drive_slip - release)
+		target = lerpf(1.0, min_drive_scale, clampf(excess / engage, 0.0, 1.0))
+	if target < scale:
+		scale = maxf(target, scale - cut_rate * delta)
+	else:
+		scale = minf(target, scale + recover_rate * delta)
+	return {"scale": scale, "cutting": cutting}
+
+static func step_stability(authority: float, forward_speed: float, lateral_speed: float, yaw_rate: float, steer_angle: float, wheelbase: float, lateral_acceleration_limit: float, handbrake: float, grounded: bool, enabled: bool, delta: float) -> Dictionary:
+	var allow := enabled and grounded and forward_speed >= 2.0 and handbrake <= 0.1 and wheelbase > 0.01 and lateral_acceleration_limit > 0.0
+	if allow:
+		authority = minf(1.0, authority + 2.0 * delta)
+	else:
+		authority = 0.0
+	var acceleration := 0.0
+	if authority > 0.0:
+		var slip := atan2(lateral_speed, forward_speed)
+		# The bicycle model requests a yaw rate the tyres may not be able to produce.
+		var yaw_limit := lateral_acceleration_limit / forward_speed
+		var target_yaw := clampf(forward_speed * tan(steer_angle) / wheelbase, -yaw_limit, yaw_limit)
+		var excess := yaw_rate - target_yaw
+		if absf(slip) > deg_to_rad(4.0) and absf(excess) > 0.15 and excess * yaw_rate > 0.0:
+			var magnitude := clampf((absf(excess) - 0.15) / 0.15, 0.0, 1.0) * 1.5 * authority
+			acceleration = -signf(excess) * magnitude
+	return {"authority": authority, "acceleration": acceleration}
+
+static func limit_drive_torque(clutch_torque: float, scale: float) -> float:
+	return maxf(clutch_torque, 0.0) * scale + minf(clutch_torque, 0.0)
+
+func max_drive_slip() -> float:
+	var worst := 0.0
+	for axle in axles:
+		if not axle.is_drive_axle:
+			continue
+		for wheel in axle.wheels:
+			if not wheel.is_colliding():
+				continue
+			var travel := Wheel.travel_sign(wheel.local_velocity.z, current_gear)
+			var wheel_velocity := wheel.spin * wheel.tire_radius
+			worst = maxf(worst, Wheel.drive_slip_ratio(wheel.local_velocity.z, wheel_velocity, travel))
+	return worst
+
+func set_assists(automatic: bool, abs_enabled: bool, traction: bool, stability: bool) -> void:
+	automatic_transmission = automatic
+	enable_abs = abs_enabled
+	enable_tcs = traction
+	enable_stability = stability
+	if not traction:
+		tcs_scale = 1.0
+		tcs_cutting = false
+		tcs_active = false
+	if not stability:
+		stability_authority = 0.0
+		stability_active = false
+		stability_yaw_torque = 0.0
+		stability_torque_vector = Vector3.ZERO
 
 func _ready():
 	initialize()
@@ -447,7 +482,6 @@ func _integrate_forces(state : PhysicsDirectBodyState3D):
 		current_gear = 0
 		requested_gear = 0
 		is_shifting = false
-		is_up_shifting = false
 		need_clutch = true
 		motor_rpm = idle_rpm
 		clutch_torque = 0.0
@@ -457,7 +491,14 @@ func _integrate_forces(state : PhysicsDirectBodyState3D):
 		brake_amount = 0.0
 		handbrake_input = 0.0
 		steering_input = 0.0
-		steering_amount = 0.0
+		steering_angle = 0.0
+		tcs_scale = 1.0
+		tcs_cutting = false
+		tcs_active = false
+		stability_authority = 0.0
+		stability_active = false
+		stability_yaw_torque = 0.0
+		stability_torque_vector = Vector3.ZERO
 		reset_pending = false
 		reset_physics_interpolation()
 
@@ -538,8 +579,9 @@ func initialize():
 	wheel_array.append(rear_right_wheel)
 	
 	var max_tire_radius := maxf(front_tire_radius, rear_tire_radius)
-	front_axle.tire_size_correction = max_tire_radius / front_tire_radius
-	rear_axle.tire_size_correction = max_tire_radius / rear_tire_radius
+	# Compare both axles at the same reference radius: angular speed times radius is road speed.
+	front_axle.tire_size_correction = front_tire_radius / max_tire_radius
+	rear_axle.tire_size_correction = rear_tire_radius / max_tire_radius
 	
 	front_axle.differential_lock_torque = front_locking_differential_engage_torque
 	rear_axle.differential_lock_torque = rear_locking_differential_engage_torque
@@ -681,7 +723,7 @@ func _physics_process(delta : float) -> void:
 	process_transmission()
 	process_drive(delta)
 	process_forces(delta)
-	process_stability()
+	process_stability(delta)
 
 func process_drag() -> void:
 	var drag := 0.5 * air_density * pow(speed, 2.0) * frontal_area * coefficient_of_drag
@@ -699,83 +741,22 @@ func process_braking(delta : float) -> void:
 		if (brake_input < brake_amount):
 			brake_amount = brake_input
 	
-	if brake_amount > 0.0:
-		is_braking = true
-	else:
-		is_braking = false
+	is_braking = brake_amount > 0.0
 	
 	brake_force = brake_amount * max_brake_force
 	handbrake_force = handbrake_input * max_handbrake_force
 
-func process_steering(delta : float) -> void:
-	if not use_steering_assists:
-		var decay := maxf(speed * steering_speed_decay, 0.001)
-		steering_amount = move_toward(steering_amount, steering_input,
-			steering_speed * delta / (decay * max_steering_angle))
-		for wheel in wheel_array:
-			wheel.steer(steering_amount, max_steering_angle)
-		return
+const STEERING_RATE := deg_to_rad(180.0)
 
-	var steer_assist_engaged := false
-	var steering_slip := get_max_steering_slip_angle()
-	
-	## Adjust steering speed based on vehicle speed and max steering angle
-	var steering_decay := maxf(speed * steering_speed_decay, 0.001)
-	var steer_speed_correction := steering_speed / steering_decay / max_steering_angle
-	
-	## If the steering input is opposite the current steering, apply countersteering speed instead
-	if signf(steering_input) != signf(steering_amount):
-		steer_speed_correction = countersteer_speed / steering_decay
-	
-	## Check steering slip threshold and reduce steering amount if crossed.
-	if absf(steering_slip) > steering_slip_assist:
-		steer_assist_engaged = true
-	
-	if (steering_input < steering_amount):
-		if not steer_assist_engaged or steering_slip < 0.0:
-			steering_amount -= steer_speed_correction * delta
-			if (steering_input > steering_amount):
-				steering_amount = steering_input
-		else:
-			steering_amount += steer_speed_correction * delta
-			if (steering_amount > 0.0):
-				steering_amount = 0.0
-	
-	elif (steering_input > steering_amount):
-		if not steer_assist_engaged or steering_slip > 0.0:
-			steering_amount += steer_speed_correction * delta
-			if (steering_input < steering_amount):
-				steering_amount = steering_input
-		else:
-			steering_amount -= steer_speed_correction * delta
-			if (steering_amount < 0.0):
-				steering_amount = 0.0
-	
-	## Steering exponent adjustment
-	var steering_adjust := pow(absf(steering_amount), steering_exponent) * signf(steering_amount)
-	
-	## Correct steering toward the direction of travel for countersteer assist
-	var steer_correction := (1.0 - absf(steering_adjust)) * clampf(asin(local_velocity.normalized().x), -max_steering_angle, max_steering_angle) * countersteer_assist
-	
-	## Don't apply corrections at low velocity or reversing
-	if local_velocity.z > -0.5:
-		steer_correction = 0
-	else:
-		steer_correction = steer_correction / -max_steering_angle
-	
-	## Keeps steering corrections from getting stuck under certain circumstances
-	var steer_correction_amount := 1.0
-	if signf(steering_adjust + steer_correction) != signf(steering_input) and 1.0 - absf(steering_input) < steer_correction_amount:
-		steer_correction_amount = clampf(steer_correction_amount - (steering_speed * delta), 0.0, 1.0)
-	else:
-		steer_correction_amount = clampf(steer_correction_amount + (steering_speed * delta), 0.0, 1.0)
-	
-	steer_correction *= steer_correction_amount
-	
-	true_steering_amount = clampf(steering_adjust + steer_correction, -max_steering_angle, max_steering_angle)
-	
+static func step_steering_angle(current: float, target: float, delta: float) -> float:
+	return move_toward(current, target, STEERING_RATE * delta)
+
+func process_steering(delta : float) -> void:
+	var target := clampf(steering_input, -1.0, 1.0) * max_steering_angle
+	steering_angle = step_steering_angle(steering_angle, target, delta)
+	var normalized := 0.0 if is_zero_approx(max_steering_angle) else steering_angle / max_steering_angle
 	for wheel in wheel_array:
-		wheel.steer(steering_adjust + steer_correction, max_steering_angle)
+		wheel.steer(normalized, max_steering_angle)
 
 func process_throttle(delta : float) -> void:
 	var throttle_delta := throttle_speed * delta
@@ -827,6 +808,8 @@ func process_motor(delta : float) -> void:
 
 func process_clutch(delta : float):
 	if current_gear == 0:
+		clutch_torque = 0.0
+		update_tcs(false, delta)
 		return
 	
 	## Formula to calculate the forces needed to keep the drivetrain and motor closely coupled
@@ -841,23 +824,13 @@ func process_clutch(delta : float):
 	var b := motor_moment * reaction_torque
 	var c := drive_inertia_R * torque_output
 	var clutch_factor := (1.0 - clutch_amount)
-	var tcs_torque_reduction := 0.0
 	clutch_torque = ((a - b + c)/(motor_moment + drive_inertia_R)) * clutch_factor
 	clutch_torque = clampf(clutch_torque, -max_clutch_torque * clutch_factor, max_clutch_torque * clutch_factor)
-	
-	## Check if traction control is needed and adjust motor speed and clutch torque if needed
-	if traction_control_max_slip > 0.0:
-		var slip_y := 0.0
-		for axle in axles:
-			slip_y = maxf(slip_y, axle.get_max_wheel_slip_y())
-		if slip_y > traction_control_max_slip:
-			tcs_torque_reduction = torque_output
-			clutch_torque = 0.0
-			tcs_active = true
-		else:
-			tcs_active = false
-	
-	var clutch_reaction_torque := clutch_torque + tcs_torque_reduction
+	var drive_requested := throttle_input > 0.0 and clutch_torque > 0.0
+	update_tcs(drive_requested, delta)
+	if drive_requested:
+		clutch_torque = limit_drive_torque(clutch_torque, tcs_scale)
+	var clutch_reaction_torque := clutch_torque
 	var new_rpm := motor_rpm - ((ANGULAR_VELOCITY_TO_RPM * delta * clutch_reaction_torque) / motor_moment)
 	if new_rpm < idle_rpm:
 		new_rpm = idle_rpm
@@ -870,6 +843,14 @@ func process_clutch(delta : float):
 	
 	motor_rpm = new_rpm
 
+func update_tcs(drive_requested: bool, delta: float) -> void:
+	var drive_slip := max_drive_slip() if drive_requested and enable_tcs else 0.0
+	var traction := step_tcs(tcs_scale, tcs_cutting, drive_slip, enable_tcs, delta,
+		tcs_slip_engage, tcs_slip_release, tcs_cut_rate, tcs_recover_rate, tcs_min_drive_scale)
+	tcs_scale = traction["scale"]
+	tcs_cutting = traction["cutting"]
+	tcs_active = drive_requested and enable_tcs and tcs_scale < 0.999
+
 func process_transmission() -> void:
 	if is_shifting:
 		if delta_time > complete_shift_delta_time:
@@ -881,7 +862,7 @@ func process_transmission() -> void:
 	## tires without immediately shifting to the next gear.
 	
 	if automatic_transmission:
-		var stopped := speed < 1.0 and handbrake_input < 0.1
+		var stopped := speed < DIRECTION_CHANGE_SPEED and handbrake_input < 0.1
 		if arcade_pedals and stopped and brake_input > 0.75 and throttle_input < 0.1 and delta_time - last_shift_delta_time > shift_time:
 			var driving_gear := 1 if current_gear == -1 else -1
 			shift(driving_gear - current_gear)
@@ -928,10 +909,10 @@ func process_drive(delta : float) -> void:
 	
 	## Same formula to keep the motor and drivetrain couple, but to keep the front and rear axles
 	## coupled. Modified to allow for a torque split.
-	true_torque_split = lerpf(front_torque_split, front_variable_split, current_torque_split)
+	var torque_split := lerpf(front_torque_split, front_variable_split, current_torque_split)
 	var axle_a := front_axle
 	var axle_b := rear_axle
-	if true_torque_split <= 0.5:
+	if torque_split <= 0.5:
 		axle_a = rear_axle
 		axle_b = front_axle
 	var axle_difference := axle_a.get_spin() - axle_b.get_spin()
@@ -939,7 +920,7 @@ func process_drive(delta : float) -> void:
 	var b : float = axle_a.inertia
 	var c : float = axle_b.inertia * drive_torque
 	var transfer_torque := (a - b + c)/(axle_a.inertia + axle_b.inertia)
-	transfer_torque = clampf(transfer_torque, -absf(drive_torque), absf(drive_torque)) * (1.0 - absf((0.5 - true_torque_split) * 2.0))
+	transfer_torque = clampf(transfer_torque, -absf(drive_torque), absf(drive_torque)) * (1.0 - absf((0.5 - torque_split) * 2.0))
 	var transfer_torque_2 := drive_torque - transfer_torque
 	
 	process_axle_drive(axle_b, transfer_torque, drive_inertia, delta)
@@ -971,7 +952,6 @@ func process_axle_drive(axle : Axle, torque : float, drive_inertia : float, delt
 	
 	var rotation_sum := 0.0
 	var split := (axle.rotation_split + 1.0) * 0.5
-	axle.applied_split = axle.rotation_split
 	rotation_sum += axle.wheels[0].process_torque(torque * split, drive_inertia, wheel_brake, allow_abs, delta)
 	rotation_sum += axle.wheels[1].process_torque(torque * (1.0 - split), drive_inertia, wheel_brake, allow_abs, delta)
 	axle.rotation_split = clampf(rotation_sum, -1.0, 1.0)
@@ -983,57 +963,66 @@ func process_forces(delta : float) -> void:
 		axle.suspension_compression_left = axle.wheels[0].process_forces(axle.suspension_compression_right, is_braking, delta)
 		axle.suspension_compression_right = axle.wheels[1].process_forces(previous_compression_left, is_braking, delta)
 
-func process_stability() -> void:
-	var is_stability_on := false
-	## Calculates the angle of the vehicle in relation to the direction of travel
-	## and applies necessary stabilizing forces.
-	if enable_stability:
-		stability_yaw_torque = 0.0
-		var plane_xz := Vector2(local_velocity.x, local_velocity.z)
-		if plane_xz.y < 0 and plane_xz.length() > 1.0:
-			plane_xz = plane_xz.normalized()
-			var yaw_angle := 1.0 - absf(plane_xz.dot(Vector2.UP))
-			if yaw_angle > stability_yaw_engage_angle and signf(angular_velocity.y) == signf(plane_xz.x):
-				stability_yaw_torque = (yaw_angle - stability_yaw_engage_angle) * stability_yaw_strength
-				stability_yaw_torque *= vehicle_inertia.y * clampf(absf(angular_velocity.y) - 0.5, 0.0, 1.0)
-		
-		stability_torque_vector = Vector3.ZERO
-		if get_wheel_contact_count() < 3:
-			stability_torque_vector = (global_transform.basis.y.cross(Vector3.UP) * vehicle_inertia * stability_upright_spring) + (-angular_velocity * stability_upright_damping)
-			apply_torque(stability_torque_vector)
-		else:
-			stability_yaw_torque *= stability_yaw_ground_multiplier
-		
-		if stability_yaw_torque:
-			is_stability_on = true
-			stability_yaw_torque *= signf(-local_velocity.x)
-			apply_torque(global_transform.basis.y * stability_yaw_torque)
-	
-	stability_active = is_stability_on
+func process_stability(delta: float) -> void:
+	var wheelbase := front_axle_position.distance_to(rear_axle_position)
+	var grounded := get_wheel_contact_count() >= 3
+	var lateral_force := 0.0
+	if enable_stability and grounded:
+		for wheel in wheel_array:
+			if wheel.is_colliding():
+				lateral_force += wheel.get_friction(wheel.spring_force, wheel.surface_type)
+	var body_up := global_transform.basis.y
+	var yaw_rate := angular_velocity.dot(body_up)
+	var state := step_stability(stability_authority, -local_velocity.z, local_velocity.x, yaw_rate,
+		steering_angle, wheelbase, lateral_force / vehicle_mass, handbrake_input, grounded, enable_stability, delta)
+	stability_authority = state["authority"]
+	var acceleration := float(state["acceleration"])
+	stability_yaw_torque = 0.0
+	stability_active = false
+	stability_torque_vector = Vector3.ZERO
+	if enable_stability and vehicle_inertia and acceleration != 0.0:
+		stability_yaw_torque = acceleration * vehicle_inertia.y
+		stability_active = true
+		apply_torque(body_up * stability_yaw_torque)
+	if enable_stability and vehicle_inertia and not grounded:
+		stability_torque_vector = (body_up.cross(Vector3.UP) * vehicle_inertia * stability_upright_spring) + (-angular_velocity * stability_upright_damping)
+		apply_torque(stability_torque_vector)
 
 func manual_shift(count : int) -> void:
 	if not automatic_transmission:
 		shift(count)
 
+func request_drive_direction(reverse: bool) -> void:
+	if linear_velocity.length_squared() >= DIRECTION_CHANGE_SPEED * DIRECTION_CHANGE_SPEED:
+		return
+	var target_gear := -1 if reverse else 1
+	if current_gear != target_gear:
+		shift(target_gear - current_gear)
+
 func shift(count : int) -> void:
 	if is_shifting:
 		return
-	
-	## Handles gear change requests and timings
-	requested_gear = current_gear + count
-	
-	if requested_gear <= gear_ratios.size() and requested_gear >= -1:
-		if current_gear == 0:
-			complete_shift()
-		else:
-			complete_shift_delta_time = delta_time + shift_time
-			clutch_amount = 1.0
-			is_shifting = true
-			if count > 0:
-				is_up_shifting = true
+	var next_gear := current_gear + count
+	if next_gear < -1 or next_gear > gear_ratios.size() or not can_engage_gear(next_gear):
+		return
+	requested_gear = next_gear
+	if current_gear == 0:
+		complete_shift()
+	else:
+		complete_shift_delta_time = delta_time + shift_time
+		clutch_amount = 1.0
+		is_shifting = true
+
+func can_engage_gear(gear: int) -> bool:
+	if gear == 0 or gear * current_gear > 0:
+		return true
+	var forward_speed := -linear_velocity.dot(global_basis.z)
+	return forward_speed * signf(float(gear)) > -DIRECTION_CHANGE_SPEED
 
 func complete_shift() -> void:
-	## Called when it is time to complete a shift in progress
+	is_shifting = false
+	if not can_engage_gear(requested_gear):
+		return
 	if current_gear == -1:
 		brake_amount = 0.0
 	if requested_gear > 0 and requested_gear < current_gear:
@@ -1042,8 +1031,6 @@ func complete_shift() -> void:
 		motor_rpm = lerpf(motor_rpm, requested_gear_rpm, 0.5)
 	current_gear = requested_gear
 	last_shift_delta_time = delta_time
-	is_shifting = false
-	is_up_shifting = false
 
 func get_wheel_contact_count() -> int:
 	var contact_count := 0
@@ -1051,6 +1038,16 @@ func get_wheel_contact_count() -> int:
 		if wheel.is_colliding():
 			contact_count += 1
 	return contact_count
+
+func is_outside_track_limits() -> bool:
+	var touching_ground := false
+	for wheel in wheel_array:
+		if not wheel.is_colliding() or wheel.spring_force <= 0.0:
+			continue
+		touching_ground = true
+		if wheel.get_collider().is_in_group("Road"):
+			return false
+	return touching_ground
 
 func get_is_a_wheel_slipping() -> bool:
 	var is_slipping := false
@@ -1088,13 +1085,6 @@ func get_torque_at_rpm(lookup_rpm : float) -> float:
 	var torque_factor = torque_curve.sample_baked(rpm_factor)
 	return torque_factor * max_torque
 
-func get_max_steering_slip_angle() -> float:
-	var steering_slip := 0.0
-	for wheel in front_axle.wheels:
-		if absf(steering_slip) < absf(wheel.slip_vector.x):
-			steering_slip = wheel.slip_vector.x
-	return steering_slip
-
 func calculate_average_tire_friction(weight : float, surface : String) -> float:
 	var friction := 0.0
 	for wheel in wheel_array:
@@ -1120,7 +1110,7 @@ func get_racing_limits(surface: String) -> Vector4:
 	var drag_per_mass := 0.5 * air_density * frontal_area * coefficient_of_drag / vehicle_mass
 	var top_gear := gear_ratios[gear_ratios.size() - 1] * final_drive
 	var top_speed := max_rpm * average_drive_wheel_radius / (top_gear * ANGULAR_VELOCITY_TO_RPM)
-	return Vector4(cornering_force / vehicle_mass, braking_force / vehicle_mass, drag_per_mass, top_speed)
+	return Vector4(cornering_force * cornering_force_fraction / vehicle_mass, braking_force / vehicle_mass, drag_per_mass, top_speed)
 
 func calculate_center_of_gravity(front_distribution : float) -> Vector3:
 	front_axle_position = front_left_wheel.position.lerp(front_right_wheel.position, 0.5)

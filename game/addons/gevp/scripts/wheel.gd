@@ -49,7 +49,6 @@ var spin_velocity_diff := 0.0
 var spring_force := 0.0
 var applied_torque := 0.0
 var local_velocity := Vector3.ZERO
-var previous_velocity := Vector3.ZERO
 var previous_global_position := Vector3.ZERO
 var force_vector := Vector2.ZERO
 var slip_vector := Vector2.ZERO
@@ -107,7 +106,6 @@ func reset_contact(world_position: Vector3) -> void:
 	force_vector = Vector2.ZERO
 	slip_vector = Vector2.ZERO
 	local_velocity = Vector3.ZERO
-	previous_velocity = Vector3.ZERO
 	previous_compression = 0.0
 	previous_global_position = world_position
 	spring_force = 0.0
@@ -127,7 +125,7 @@ func process_torque(drive : float, drive_inertia : float, brake_torque : float, 
 		allow_abs = false
 	
 	## If the wheel slip from braking is too great, enable the antilock brakes
-	if absf(spin) > 5.0 and spin_velocity_diff < abs_spin_difference_threshold:
+	if absf(spin) > 5.0 and spin_velocity_diff * signf(-local_velocity.z) < abs_spin_difference_threshold:
 		if allow_abs and brake_torque > 0.0:
 			brake_torque = 0.0
 			abs_enable_time = vehicle.delta_time + abs_pulse_time
@@ -162,7 +160,6 @@ func process_torque(drive : float, drive_inertia : float, brake_torque : float, 
 
 func process_forces(opposite_compression : float, braking : bool, delta : float) -> float:
 	force_raycast_update()
-	previous_velocity = local_velocity
 	local_velocity = (global_position - previous_global_position) / delta * global_transform.basis
 	previous_global_position = global_position
 	
@@ -203,10 +200,11 @@ func process_forces(opposite_compression : float, braking : bool, delta : float)
 		
 		## Applies a torque on the vehicle body centered on the wheel. Gives the vehicle 
 		## more weight transfer when the center of gravity is really low.
+		var body_torque_scale := wheel_to_body_torque_multiplier
 		if braking:
-			wheel_to_body_torque_multiplier = 1.0 / (braking_grip_multiplier + 1.0)
-		vehicle.apply_force(-global_transform.basis.y * force_vector.y * 0.5 * wheel_to_body_torque_multiplier, to_global(Vector3.FORWARD * tire_radius))
-		vehicle.apply_force(global_transform.basis.y * force_vector.y * 0.5 * wheel_to_body_torque_multiplier, to_global(Vector3.BACK * tire_radius))
+			body_torque_scale = 1.0 / (braking_grip_multiplier + 1.0)
+		vehicle.apply_force(-global_transform.basis.y * force_vector.y * 0.5 * body_torque_scale, to_global(Vector3.FORWARD * tire_radius))
+		vehicle.apply_force(global_transform.basis.y * force_vector.y * 0.5 * body_torque_scale, to_global(Vector3.BACK * tire_radius))
 		
 		return compression
 	
@@ -301,7 +299,7 @@ func process_tires(braking : bool, delta : float):
 	if local_velocity.z == 0.0:
 		z_sign = 1.0
 	
-	slip_vector.y = ((absf(local_velocity.z) - (wheel_velocity * z_sign)) / (1.0 + absf(local_velocity.z)))
+	slip_vector.y = drive_slip_ratio_raw(local_velocity.z, wheel_velocity, z_sign)
 	
 	if slip_vector.is_zero_approx():
 		slip_vector = Vector2(0.0001, 0.0001)
@@ -321,9 +319,10 @@ func process_tires(braking : bool, delta : float):
 		force_vector.x = cornering_stiffness * slip_vector.x / (1.0 - slip_vector.y)
 	else:
 		var brushx := (1.0 - friction * (1.0 - slip_vector.y) * (0.25 * deflect)) * deflect
-		force_vector.y = friction * current_longitudinal_grip_ratio * cornering_stiffness * slip_vector.y * brushx * braking_help * z_sign
+		force_vector.y = friction * current_longitudinal_grip_ratio * cornering_stiffness * slip_vector.y * brushx * braking_help
 		force_vector.x = friction * cornering_stiffness * slip_vector.x * brushx * (absf(slip_vector.x * current_lateral_grip_assist) + 1.0)
 	
+	force_vector.y *= z_sign
 	if absf(force_vector.y) > absf(max_y_force):
 		force_vector.y = max_y_force * signf(force_vector.y)
 		limit_spin = true
@@ -347,3 +346,20 @@ func get_friction(normal_force : float, surface : String) -> float:
 	if coefficient_of_friction.has(surface):
 		surface_cof = coefficient_of_friction[surface]
 	return surface_cof * normal_force - (normal_force / (tire_width * contact_patch * 0.2))
+
+static func drive_slip_ratio_raw(longitudinal_z: float, wheel_velocity: float, travel_sign: float) -> float:
+	var speed := absf(longitudinal_z)
+	return (speed - (wheel_velocity * travel_sign)) / (1.0 + speed)
+
+static func drive_slip_ratio(longitudinal_z: float, wheel_velocity: float, travel_sign: float) -> float:
+	var speed := absf(longitudinal_z)
+	# Use a floor for the TCS reference speed near standstill. The brush model keeps its slip formula.
+	return maxf(0.0, wheel_velocity * travel_sign - speed) / maxf(1.0 + speed, 5.0)
+
+static func travel_sign(longitudinal_z: float, gear: int) -> float:
+	var forward_speed := -longitudinal_z
+	if absf(forward_speed) >= 2.0:
+		return signf(forward_speed)
+	if gear < 0:
+		return -1.0
+	return 1.0

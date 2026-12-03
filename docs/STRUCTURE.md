@@ -9,10 +9,13 @@ Peak-Racing/
 │   ├── app/                     Main.tscn、主菜单、设置与结算
 │   ├── input/                   键盘与手柄映射
 │   ├── racing/                  发车、电脑车手、视角与仪表
-│   ├── tracks/                  赛道生成、路面网格与碰撞体
+│   ├── tracks/                  赛道生成、路面网格、碰撞体与环境呈现
 │   ├── vehicles/                车辆装配、驾驶输入与状态读取
-│   ├── addons/gevp/             比赛实际使用的车辆物理
-│   │   ├── scenes/              simcade 车型预设与引擎声场景
+│   │   └── cars/                正式车型场景与调校
+│   ├── assets/                  车辆与赛道美术；署名见 ATTRIBUTION.md
+│   ├── tests/                   无界面车辆回归场景
+│   ├── addons/gevp/             比赛实际使用的车辆物理脚本与引擎声
+│   │   ├── scenes/              引擎声场景
 │   │   ├── scripts/             车身、车轮与引擎声脚本
 │   │   └── sounds/              引擎采样
 │   └── persistence/             本地设置、成绩与备份
@@ -23,6 +26,7 @@ Peak-Racing/
 │   └── Tracks/                  闭合中心线、距离与投影
 ├── third_party/speed-dreams/    Speed Dreams 许可证原文
 ├── docs/                        驾驶说明、游戏架构与仓库结构
+├── scripts/export-macos.sh      Apple Silicon 版导出脚本
 ├── Racing.slnx                  C# 解决方案
 ├── global.json                  .NET SDK 选择
 ├── README.md                    项目入口
@@ -38,14 +42,20 @@ Peak-Racing/
 | --- | --- |
 | 主菜单、驾驶设置、结果页 | [GameRoot.cs](../game/app/GameRoot.cs) |
 | 默认键位、手柄轴和死区 | [InputBindings.cs](../game/input/InputBindings.cs) |
+| 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs) |
+| 玩家转向映射 | [SteeringController.cs](../src/Racing.Core/Driving/SteeringController.cs) |
 | 比赛模式、圈数与默认辅助 | [RaceOptions.cs](../game/racing/RaceOptions.cs) |
-| 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) |
+| 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
 | 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
 | 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
 | 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |
 | 赛道轮廓、道路宽度、草地与碰撞体 | [CircuitFactory.cs](../game/tracks/CircuitFactory.cs) |
+| 天空、日照与反射 | [TrackPresentation.tscn](../game/tracks/TrackPresentation.tscn) |
 | 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs) · [VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
-| 当前使用的车型与调校 | [simcade_car.tscn](../game/addons/gevp/scenes/simcade_car.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
+| 车漆、制动灯与相机锚点 | [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |
+| 当前使用的车型与调校 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
+| 入库资产署名 | [ATTRIBUTION.md](../game/assets/ATTRIBUTION.md) |
+| 车辆回归场景 | [VehicleRegression.tscn](../game/tests/VehicleRegression.tscn) |
 | 赛道投影、弯速规划、计时与排名 | [Racing.Core](../src/Racing.Core/) |
 | 本地成绩和设置的读写 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
 | 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot) · [export_presets.cfg](../game/export_presets.cfg) |
