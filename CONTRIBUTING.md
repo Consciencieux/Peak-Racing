@@ -63,6 +63,8 @@ macOS 包只支持 Apple Silicon（arm64）。[导出脚本](scripts/export-maco
 
 ## 发布安装包
 
-将 `main` 上的发布提交打上版本标签（例如 `v0.1.0`）并推送。[发布工作流](.github/workflows/release.yml) 会生成 macOS arm64 的 `.dmg`、Windows x64 的 `.exe` 安装程序和 SHA-256 校验文件，上传到 GitHub Release 草稿。下载草稿里的包验证后再发布。在 Actions 中手动运行工作流可以先单独取包验证。
+在 [VERSION](VERSION) 写入版本号，在[更新日志](CHANGELOG.md) 添加同版本的小节，标题用 `## 0.1.0` 这样的格式。将这两个文件随发布提交合入 `main`，再推送对应的标签，例如 `v0.1.0`。
+
+[发布工作流](.github/workflows/release.yml) 核对版本后构建 macOS arm64 的 `.dmg` 和 Windows x64 的 `.exe` 安装包，连同 SHA-256 校验文件上传到 GitHub Release 草稿。草稿说明取自对应版本的更新日志。也可以在 Actions 中手动构建试装包。
 
 目前 macOS 使用临时签名，Windows 安装程序未签名。公开分发前，为 Mac 应用配置 Developer ID 签名和公证，并为 Windows 安装程序配置代码签名。[Apple 公证指南](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

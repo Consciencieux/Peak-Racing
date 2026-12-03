@@ -20,28 +20,49 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       mac-version: ${{ steps.version.outputs.mac-version }}
+      notes: ${{ steps.version.outputs.notes }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Resolve version
+      - name: Check version and changelog
         id: version
         shell: bash
         run: |
+          version=$(<VERSION)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo 'VERSION must contain a version such as 0.1.0 or 0.1.0-alpha.1.' >&2
+            exit 1
+          fi
+          tag="v$version"
+
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            tag="$GITHUB_REF_NAME"
-            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
-              echo "Expected a version tag such as v0.1.0 or v0.1.0-alpha.1."
+            if [[ "$GITHUB_REF_NAME" != "$tag" ]]; then
+              echo "Tag $GITHUB_REF_NAME does not match VERSION. Expected $tag." >&2
               exit 1
             fi
-            git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          else
-            tag=v0.0.0
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "Tag $tag must point to a commit on main." >&2
+              exit 1
+            fi
           fi
-          version=${tag#v}
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "mac-version=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+          if ! notes=$(awk -v heading="## $version" '
+            /^## / { current = ($0 == heading); sections += current; next }
+            current { print; if (NF) has_notes = 1 }
+            END { if (sections != 1 || !has_notes) exit 1 }
+          ' CHANGELOG.md); then
+            echo "CHANGELOG.md needs one non-empty '## $version' section." >&2
+            exit 1
+          fi
+
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "tag=$tag"
+            echo "mac-version=${version%%-*}"
+            printf 'notes<<%s\n%s\n%s\n' "$delimiter" "$notes" "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
   macos:
     needs: version
@@ -187,6 +208,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.version.outputs.tag }}
+      RELEASE_NOTES: ${{ needs.version.outputs.notes }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -209,5 +231,5 @@ jobs:
           else
             flags=()
             [[ "$TAG" != *-* ]] || flags+=(--prerelease)
-            gh release create "$TAG" --verify-tag --draft --generate-notes "${flags[@]}" "$mac" "$windows" SHA256SUMS.txt
+            gh release create "$TAG" --verify-tag --draft --notes "$RELEASE_NOTES" "${flags[@]}" "$mac" "$windows" SHA256SUMS.txt
           fi

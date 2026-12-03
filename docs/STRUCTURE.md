@@ -32,6 +32,8 @@ Peak-Racing/
 ├── global.json                  .NET SDK 选择
 ├── README.md                    项目入口
 ├── AGENTS.md                    开发约定
+├── CHANGELOG.md                 各版本更新日志
+├── VERSION                      发布版本号
 ├── CONTRIBUTING.md              构建和桌面导出
 ├── TODO.md                      开发待办
 └── LICENSE                      项目许可证
