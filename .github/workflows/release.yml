@@ -152,12 +152,17 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\templates.zip" "$env:RUNNER_TEMP\godot-templates"
           Copy-Item "$env:RUNNER_TEMP\godot-templates\templates\windows_release_x86_64*.exe" $templateDir
           "GODOT_BIN=$($godot.FullName)" >> $env:GITHUB_ENV
-      - name: Build Windows installer
+      - name: Export Windows game
+        timeout-minutes: 5
         shell: pwsh
+        env:
+          # Godot 4.7's Windows console wrapper waits for build-server child processes.
+          UseSharedCompilation: 'false'
+          DOTNET_CLI_USE_MSBUILD_SERVER: '0'
+          MSBUILDDISABLENODEREUSE: '1'
         run: |
           $gameDir = Join-Path $PWD 'dist\windows'
-          $output = Join-Path $PWD 'dist\release'
-          New-Item -ItemType Directory -Force $gameDir, $output | Out-Null
+          New-Item -ItemType Directory -Force $gameDir | Out-Null
           & $env:GODOT_BIN --headless --path game --editor --import --quit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $env:GODOT_BIN --headless --path game --export-release 'Windows x64' "$gameDir\Peak Racing.exe"
@@ -167,22 +172,40 @@ jobs:
               !(Get-ChildItem $gameDir -Recurse -Filter hostfxr.dll)) {
             throw 'The Windows export is missing game data or .NET components.'
           }
-
+      - name: Install Inno Setup
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
           $innoInstaller = "$env:RUNNER_TEMP\innosetup.exe"
           $innoDir = "$env:RUNNER_TEMP\inno"
-          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $innoInstaller
-          $setup = Start-Process $innoInstaller "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$innoDir`"" -Wait -PassThru
+          curl.exe --fail --silent --show-error --location --retry 2 --max-time 60 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' --output $innoInstaller
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'Inno Setup download completed.'
+          $log = "$env:RUNNER_TEMP\inno-install.log"
+          $setup = Start-Process $innoInstaller "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$innoDir`" /LOG=`"$log`"" -PassThru
+          if (!$setup.WaitForExit(90000)) {
+            if (Test-Path $log) { Get-Content $log -Tail 30 }
+            throw 'Inno Setup did not finish installing.'
+          }
+          if (Test-Path $log) { Get-Content $log -Tail 15 }
           if ($setup.ExitCode -ne 0) { exit $setup.ExitCode }
-          $compiler = "$innoDir\ISCC.exe"
+          "ISCC=$innoDir\ISCC.exe" >> $env:GITHUB_ENV
+      - name: Compile Windows installer
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $gameDir = Join-Path $PWD 'dist\windows'
+          $output = Join-Path $PWD 'dist\release'
+          New-Item -ItemType Directory -Force $output | Out-Null
           $version = $env:TAG.Substring(1)
-          & $compiler "/DVersion=$version" "/DGameDir=$gameDir" "/O$output" "/FPeakRacing-$env:TAG-windows-x64-setup" scripts/windows-installer.iss
+          & $env:ISCC "/DVersion=$version" "/DGameDir=$gameDir" "/O$output" "/FPeakRacing-$env:TAG-windows-x64-setup" scripts/windows-installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install and launch the game
         shell: pwsh
         run: |
           $installer = (Resolve-Path "dist\release\PeakRacing-$env:TAG-windows-x64-setup.exe").Path
           $installDir = "$env:RUNNER_TEMP\Peak Racing"
-          $setup = Start-Process $installer "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installDir`"" -Wait -PassThru
+          $setup = Start-Process $installer "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installDir`"" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { exit $setup.ExitCode }
           $log = "$env:RUNNER_TEMP\peak-racing.log"
           $game = Start-Process "$installDir\Peak Racing.exe" "--headless --quit-after 30 --log-file `"$log`"" -WorkingDirectory $installDir -Wait -PassThru
