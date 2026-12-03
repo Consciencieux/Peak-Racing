@@ -7,6 +7,18 @@
 - [x] 验证四轮挂点和前轮转向，检查八辆赛车的漆面是否独立。[车辆外观](game/vehicles/VehicleVisual.cs)
 - [ ] 在车辆近景中检查刹车盘和卡钳随车轮转动、转向和悬挂行程的位置。[车辆外观](game/vehicles/VehicleVisual.cs)
 
+## 比赛规则
+
+- [x] 过线限制在起跑线宽度内，线外经过起点不计圈。[计时与排名](src/Racing.Core/Racing/RaceRules.cs)
+- [x] 四轮持续离开主路或进入维修通道时取消最快圈，路缘仍算赛道；Pinabashi 和 Street 1 的草地补上碰撞。[赛道装配](game/tracks/RaceCircuit.cs)
+- [x] 快速比赛只对抄近获利补罚时，等最终名次确定后再结算。[比赛流程](game/racing/RaceSession.cs)
+- [x] 逆行持续约一秒才提示；重置写明是重置取消了本圈成绩。[比赛界面](game/racing/RaceSession.cs)
+- [x] 读档失败、写档失败和清除存档分别使用对应的提示，清除时写入空存档。[存档读写](game/persistence/ProfileStore.cs)
+- [x] 计圈和名次改为起跑线与沿程距离，仪表不再提示检查点。[计时与排名](src/Racing.Core/Racing/RaceRules.cs)
+- [x] 短切弯取消本圈成绩，冲线前的护栏碰撞计入本圈。[计时与排名](src/Racing.Core/Racing/RaceRules.cs)
+- [x] 重置放回当前沿程附近的路面，找不到空位时说明原因。[重置位置](game/racing/RaceSession.Driving.cs)
+- [x] 存档菜单只说明恢复、保存失败或清除，未识别的手柄键不再显示编号。[比赛菜单](game/app/GameRoot.cs) · [键位](game/input/InputBindings.cs)
+
 ## 赛道与比赛
 
 - [x] 按原尺寸导入 Street 1 的道路、街景和路线，接通路面与护栏碰撞。[赛道场景](game/tracks/street_1/StreetOneCircuit.tscn) · [资产署名](game/assets/ATTRIBUTION.md)

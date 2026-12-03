@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="game/Racing.Game.csproj" />
   <Project Path="src/Racing.Core/Racing.Core.csproj" />
+  <Project Path="tests/Racing.RulesCheck/Racing.RulesCheck.csproj" />
 </Solution>

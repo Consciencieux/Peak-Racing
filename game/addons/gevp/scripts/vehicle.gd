@@ -1039,17 +1039,6 @@ func get_wheel_contact_count() -> int:
 			contact_count += 1
 	return contact_count
 
-func is_outside_track_limits() -> bool:
-	var touching_ground := false
-	for wheel in wheel_array:
-		if not wheel.is_colliding() or wheel.spring_force <= 0.0:
-			continue
-		touching_ground = true
-		var surface := wheel.get_collider() as Node3D
-		if surface and surface.is_in_group("Road") and not surface.is_in_group("OffTrack"):
-			return false
-	return touching_ground
-
 func get_is_a_wheel_slipping() -> bool:
 	var is_slipping := false
 	for wheel in drive_wheels:

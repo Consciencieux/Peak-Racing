@@ -11,6 +11,8 @@ public static class VehicleFactory
         body.ProcessMode = Node.ProcessModeEnum.Pausable;
         body.CollisionLayer = 2;
         body.CollisionMask = 3;
+        body.ContactMonitor = true;
+        body.MaxContactsReported = 8;
         body.Transform = pose;
         body.Set("arcade_pedals", isPlayer);
         var visual = body.GetNode<VehicleVisual>("Visual");

@@ -9,7 +9,7 @@ public partial class RaceHud : CanvasLayer
     private readonly RaceOptions options;
     private readonly Action resumeRace;
     private readonly Action leaveRace;
-    private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!, checkpointLabel = null!;
+    private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!, statusLabel = null!;
     private ColorRect pausePanel = null!;
     private Button resumeButton = null!;
 
@@ -31,11 +31,11 @@ public partial class RaceHud : CanvasLayer
         lapLabel = HudLabel(22);
         positionLabel = HudLabel(20);
         timeLabel = HudLabel(18);
-        checkpointLabel = HudLabel(18);
+        statusLabel = HudLabel(18);
         timing.AddChild(lapLabel);
         timing.AddChild(positionLabel);
         timing.AddChild(timeLabel);
-        timing.AddChild(checkpointLabel);
+        timing.AddChild(statusLabel);
 
         speedLabel = HudLabel(30);
         speedLabel.HorizontalAlignment = HorizontalAlignment.Right;
@@ -78,7 +78,7 @@ public partial class RaceHud : CanvasLayer
     }
 
     public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed,
-        string? missedCheckpoint, bool inCockpit)
+        string? alert, bool inCockpit)
     {
         speedLabel.Visible = !inCockpit;
         if (speedLabel.Visible)
@@ -86,18 +86,20 @@ public partial class RaceHud : CanvasLayer
             string gear = car.Gear < 0 ? "R" : car.Gear == 0 ? "N" : car.Gear.ToString();
             speedLabel.Text = $"{Mathf.RoundToInt(Math.Abs(car.ForwardSpeed) * 3.6f)} km/h\n{gear}   {Mathf.RoundToInt(car.EngineRpm)} rpm";
         }
-        lapLabel.Text = $"已完成 {player.Laps}/{options.Laps} 圈";
-        positionLabel.Visible = options.Mode == RaceMode.QuickRace;
+        int lap = Math.Clamp(Math.Max(player.LapCount, 1), 1, options.Laps);
+        lapLabel.Text = $"第 {lap}/{options.Laps} 圈";
+        positionLabel.Visible = options.Mode == RaceMode.QuickRace && !player.Finished;
         positionLabel.Text = $"名次 {place}/{count}";
-        checkpointLabel.Visible = missedCheckpoint != null;
-        if (missedCheckpoint != null)
-            checkpointLabel.Text = $"请返回并通过{missedCheckpoint}\n重置车辆  {options.ResetHint}";
+        statusLabel.Visible = alert != null;
+        if (alert != null) statusLabel.Text = alert;
 
         timeLabel.Visible = player.Started;
         if (player.Started)
         {
-            string current = RaceTime.Format(elapsed - player.LapStart);
-            timeLabel.Text = player.CurrentLapValid ? $"本圈 {current}" : $"本圈 {current}（无效）";
+            double lapEnd = player.Finished ? player.FinishTime : elapsed;
+            timeLabel.Text = $"本圈 {RaceTime.Format(lapEnd - player.LapStart)}";
+            if (player.PenaltyTime > 0)
+                timeLabel.Text += $"\n罚时 {player.PenaltyTime:0.00} 秒";
             if (double.IsFinite(player.BestLap))
                 timeLabel.Text += $"\n最佳圈速 {RaceTime.Format(player.BestLap)}";
         }

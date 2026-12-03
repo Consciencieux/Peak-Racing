@@ -24,8 +24,14 @@ Jolt 以 120 Hz 更新刚体。轮胎、悬挂和传动使用 Godot Easy Vehicle
 
 ## 赛道与计时
 
-`CircuitDefinition` 列出可选赛道，每个场景用 `RaceCircuit` 装配原尺寸网格、闭合中心线和碰撞。轮胎通过碰撞体读取路面材质。维修通道和柏油缓冲区与主赛道使用相同的抓地力，计圈规则以主赛道柏油为准。发车位、检查线、重置位置和电脑车手的走线共用闭合中心线。[赛道目录](../game/tracks/CircuitDefinition.cs) · [赛道装配](../game/tracks/RaceCircuit.cs)
+`CircuitDefinition` 列出可选赛道，每个场景用 `RaceCircuit` 装配原尺寸网格、闭合中心线和碰撞。主路和路缘标为 `LegalSurface`，维修通道标为 `PitLane`，缓冲区、草地和砂石不算主路。名字里带草地或路缘、但前缀不是路面类型的网格也同样加碰撞。发车位、重置位置和电脑车手的走线共用闭合中心线。[赛道目录](../game/tracks/CircuitDefinition.cs) · [赛道装配](../game/tracks/RaceCircuit.cs)
 
-`RaceRules` 按检查线划分赛道区段，在相邻两帧的车身位置之间插值计算穿线时刻。实时名次按完成圈数和当前有效区段内的投影距离排列，赛事区段包含主赛道外侧的缓冲区。错过检查线时，进度停在最后一次有效位置，仪表和赛道标出要补过的检查点。所有接地轮都离开主赛道柏油时，取消当圈资格。完赛名次按冲线时刻锁定。玩家主动重置时在已通过的检查线和下一条检查线之间找空位，落位后重新采样。追尾镜头由 `ChaseCamera` 根据车型锚点和平面运动方向更新。[计时与排名](../src/Racing.Core/Racing/RaceRules.cs) · [重置位置](../game/racing/RaceSession.Driving.cs) · [镜头](../game/racing/ChaseCamera.cs) · [SuperTuxKart 比赛规则](https://github.com/supertuxkart/stk-code/blob/b2a9f223326422aa2dd4eea28319b0c5115fde03/src/modes/linear_world.cpp#L269-L297) · [SuperTuxKart 区段追踪](https://github.com/supertuxkart/stk-code/blob/b2a9f223326422aa2dd4eea28319b0c5115fde03/src/tracks/track_sector.cpp#L87-L137)
+计圈沿用 TORCS `ReManage` 的正反向规则。第一次正向通过起跑线开始计时，记下沿程位置。同一次过线已经计过时，倒车或复位后的再次通过不加圈。排名按连续沿程更新，线外开过起点也会更新。复位时重新取样，重置动作本身不参与过线判定。[计时与排名](../src/Racing.Core/Racing/RaceRules.cs) · [复位位置](../game/racing/RaceSession.Driving.cs)
+
+四轮持续离开主路和路缘 0.3 秒时取消有效圈速。车轮离地后，车身超过路面半宽加 2 米也算出界。切弯沿用 TORCS `ReRaceRules` 的内侧判据，车轮超出主路和路缘，且车身中心超过内侧边线 0.7 倍车宽时，立即取消本圈成绩。圈速入账前先结算这一帧的判罚。[圈速规则](../src/Racing.Core/Racing/RaceRules.cs) · [TORCS 过线与切弯](https://torcs.sourceforge.net/api/raceengine_8cpp_source.html)
+
+快速比赛在车辆返回赛道时结算本次抄近的收益。实际路线必须短于赛道内最短弧长，再用这段路的最高车速估算参考用时。实际节省的时间超过一个物理帧才累计罚时。完赛以冲线用时加罚时排序，玩家等到名次确定后进入结果页。[罚时与名次](../src/Racing.Core/Racing/RaceRules.cs) · [比赛流程](../game/racing/RaceSession.cs)
+
+追尾镜头由 `ChaseCamera` 根据车型锚点和平面运动方向更新。[镜头](../game/racing/ChaseCamera.cs)
 
 [源码导航](STRUCTURE.md) · [返回项目首页](../README.md)

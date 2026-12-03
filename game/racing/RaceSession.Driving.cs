@@ -39,9 +39,13 @@ public partial class RaceSession
             ResetPlayerControl();
         }
 
-        if (!playerResetPending)
+        var player = cars[0];
+        if (rules.Get(player.Id).Finished)
         {
-            var player = cars[0];
+            player.ApplyInput(default);
+        }
+        else if (!playerResetPending)
+        {
             DriverCommand command = PlayerDrivingInput.Read();
             float steer = playerSteering.Update(command.Steering,
                 player.ReadSteeringFeedback(), options.SteeringResponse, delta);
@@ -69,32 +73,28 @@ public partial class RaceSession
         if (playerResetPending) return;
 
         var car = cars[0];
-        var progress = rules.Get(car.Id);
-        int lastGate = (progress.NextCheckpoint + CheckpointCount - 1) % CheckpointCount;
-        float sectionStart = progress.Started ? rules.CheckpointDistance(lastGate) : -48;
-        float sectionEnd = rules.CheckpointDistance(progress.NextCheckpoint);
-        float sectionLength = track.SignedDistance(sectionStart, sectionEnd);
-        float spawnSpacing = car.HalfSize.Z * 2 + 1;
+        float spacing = car.HalfSize.Z * 2 + 1;
         float side = Math.Min(track.Width * 0.25f, track.Width / 2 - car.HalfSize.X - 0.4f);
-        float preferredSide = MathF.CopySign(side, projections[0].Lateral);
-        float edgeClearance = car.HalfSize.Z + 0.5f;
-        for (float offset = edgeClearance; offset <= sectionLength - edgeClearance; offset += spawnSpacing)
+        float along = projections[0].Along;
+        for (int step = 0; step <= 6; step++)
         {
-            float along = progress.Started ? sectionStart + offset : sectionEnd - offset;
-            Vector3 forward = TrackCoordinates.ToGodot(track.DirectionAt(along));
+            float at = along - step * spacing;
+            Vector3 forward = TrackCoordinates.ToGodot(track.DirectionAt(at));
             Vector3 right = forward.Cross(Vector3.Up).Normalized();
-            foreach (float lane in new[] { preferredSide, -preferredSide, 0 })
+            foreach (float lane in new[] { 0f, side, -side })
             {
-                Vector3 position = TrackCoordinates.ToGodot(track.PointAt(along)) + right * lane + Vector3.Up * 0.7f;
+                Vector3 position = TrackCoordinates.ToGodot(track.PointAt(at)) + right * lane + Vector3.Up * 0.7f;
                 var pose = new Transform3D(Basis.LookingAt(forward, Vector3.Up), position);
                 if (!PlayerResetSpaceIsClear(pose)) continue;
                 ResetPlayerControl();
                 playerResetPending = true;
-                rules.InvalidateLap(car.Id);
+                rules.DiscardLap(car.Id);
                 car.QueueReset(pose);
                 return;
             }
         }
+
+        resetAlertLeft = 2;
     }
 
     private bool PlayerResetSpaceIsClear(Transform3D pose)

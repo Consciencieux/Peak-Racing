@@ -87,12 +87,21 @@ public sealed class ProfileStore
 
     public void Save(PlayerProfile profile)
     {
-        if (!NeedsRecovery && !StorageUnavailable) Write(profile);
+        if (NeedsRecovery) return;
+        if (StorageUnavailable)
+        {
+            SaveFailed = true;
+            return;
+        }
+        Write(profile);
     }
 
-    public void Recover(PlayerProfile profile)
+    public bool TryClear(out PlayerProfile fresh)
     {
-        if (NeedsRecovery && Write(profile)) NeedsRecovery = false;
+        fresh = new PlayerProfile();
+        if (!NeedsRecovery || !Write(fresh)) return false;
+        NeedsRecovery = false;
+        return true;
     }
 
     private bool Write(PlayerProfile profile)
