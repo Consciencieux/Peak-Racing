@@ -1,5 +1,7 @@
 # 构建与导出
 
+环境版本、构建、测试和导出都在本文件。
+
 ## Godot 和 .NET
 
 场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。[global.json](global.json) · [Racing.Game.csproj](game/Racing.Game.csproj)
@@ -20,19 +22,26 @@ dotnet --version
 ```sh
 dotnet build Racing.slnx
 godot --headless --path game --editor --import --quit
-godot --headless --path game res://tests/VehicleRegression.tscn
 godot --path game
 ```
 
-这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。回归场景成功时打印 `Vehicle regression checks passed` 并以 `0` 退出。
+这里的 `godot` 指 .NET 版编辑器的可执行文件。如果 macOS 上的应用名为 `Godot_mono.app`，可以用 `/Applications/Godot_mono.app/Contents/MacOS/Godot` 替换命令中的 `godot`。
 
-起跑线、沿程和切弯规则不启动 Godot：
+## 测试
+
+车辆、牵引力和转向执行器的回归在 Godot 里跑，成功时打印 `Vehicle regression checks passed` 并以 `0` 退出：
+
+```sh
+godot --headless --path game res://tests/VehicleRegression.tscn
+```
+
+起跑线、沿程、切弯和罚时规则不启动 Godot，成功时打印 `Race rule checks passed`：
 
 ```sh
 dotnet run --project tests/Racing.RulesCheck
 ```
 
-成功时打印 `Race rule checks passed`。
+## 资产规范
 
 车辆 GLB 按米制整理，根缩放 `(1,1,1)`，Godot 前方 `-Z`、上方 `+Y`，车漆材质名为 `paint`。入库来源与许可写在 [ATTRIBUTION.md](game/assets/ATTRIBUTION.md)。
 

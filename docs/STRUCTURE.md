@@ -28,7 +28,7 @@ Peak-Racing/
 │   └── Tracks/                  闭合中心线、距离与投影
 ├── tests/Racing.RulesCheck/     起跑线、沿程和切弯规则检查
 ├── third_party/speed-dreams/    Speed Dreams 许可证原文
-├── docs/                        驾驶说明、游戏架构与仓库结构
+├── docs/                        功能目录、游戏架构与仓库结构
 ├── scripts/export-macos.sh      Apple Silicon 版导出脚本
 ├── Racing.slnx                  C# 解决方案
 ├── global.json                  .NET SDK 选择
@@ -50,6 +50,7 @@ Peak-Racing/
 | 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) · [RaceOptions.cs](../game/racing/RaceOptions.cs) |
 | 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
 | 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
+| 弯前自动刹车与踏板控制 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) · [SpeedController.cs](../src/Racing.Core/AI/SpeedController.cs) |
 | 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
 | 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |
 | 赛道场景、路线与碰撞 | [Street 1](../game/tracks/street_1/) · [Pinabashi Park](../game/tracks/pinabashi/) · [RaceCircuit.cs](../game/tracks/RaceCircuit.cs) |

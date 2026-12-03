@@ -1,24 +1,19 @@
 # Peak Racing
 
-Peak Racing 是一款离线桌面赛车游戏。驾驶 Road GT 在 Street 1 或 Pinabashi Park 赛道挑战圈速，也可以和七名电脑车手比赛。赛前可选圈数。支持键盘和手柄。
+Peak Racing 是一款离线桌面赛车游戏。驾驶 Road GT 在 Street 1 或 Pinabashi Park 挑战圈速，也可以和七名电脑车手比赛。支持键盘和手柄。
 
-## 运行游戏
+## 运行
 
-准备 Godot 4.7.2 .NET 版和 .NET SDK 11.0.100，然后在仓库根目录构建。
-
-```sh
-dotnet build Racing.slnx
-```
-
-用 Godot 打开 `game/project.godot`，等资源导入完成后按 F5。[构建与导出](CONTRIBUTING.md)
+用 Godot .NET 版编辑器打开 `game/project.godot`，等资源导入完成后按 F5。安装版本、构建、测试和导出步骤见[构建与导出](CONTRIBUTING.md)。
 
 ## 文档
 
 | 文档 | 内容 |
 | --- | --- |
-| [驾驶和比赛规则](docs/FEATURES.md) | 键位、驾驶辅助、圈速与车辆重置 |
-| [游戏架构](docs/ARCHITECTURE.md) | 车辆物理、电脑车手、比赛规则与存档 |
+| [功能目录](docs/FEATURES.md) | 玩家可见的功能和行为结果 |
+| [游戏架构](docs/ARCHITECTURE.md) | 模块职责、数据流、算法出处和调校参数 |
 | [仓库结构](docs/STRUCTURE.md) | 目录树和源码位置 |
-| [开发约定](AGENTS.md) | 分支、依赖与项目内的开发约定 |
+| [构建与导出](CONTRIBUTING.md) | 环境版本、构建、测试、导出和资产规范 |
+| [开发约定](AGENTS.md) | 分支、工具和文档归属 |
 | [待办](TODO.md) | 尚未完成的工作 |
 | [项目许可证](LICENSE) · [third_party](third_party/) | 许可证原文 |

@@ -1,8 +1,17 @@
-# 驾驶和比赛规则
+# 功能目录
 
-从主菜单进入「比赛」，选择赛道、赛制和圈数。Street 1 是约 3.82 公里的街道赛道，主路宽 14 米。Pinabashi Park 一圈约 2.06 公里，主路宽 15 米。[赛道与素材来源](../game/assets/ATTRIBUTION.md)
+本文件登记玩家可见的功能和玩家看到的结果，每条给出入口代码。判罚判据、容差和调校参数在[游戏架构](ARCHITECTURE.md)，构建与导出在[构建与导出](../CONTRIBUTING.md)。
 
-快速比赛有七名电脑车手，计时赛单独发车。两种赛制都可跑 1–99 圈，初次进入时为 1 圈。选择「重赛」会沿用本场设置。最快有效圈速按赛道和赛制分别保存。
+## 比赛
+
+| 功能 | 玩家看到的结果 | 入口 |
+| --- | --- | --- |
+| 赛道选择 | 可选 Street 1 或 Pinabashi Park | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) |
+| 快速比赛 | 玩家和七名电脑车手同场，显示名次 | [RaceSession.cs](../game/racing/RaceSession.cs) |
+| 计时赛 | 单独发车，不显示名次，只记录圈速 | [RaceSession.cs](../game/racing/RaceSession.cs) |
+| 圈数 | 赛前可选；重赛沿用本场赛道、赛制和圈数 | [GameRoot.cs](../game/app/GameRoot.cs) |
+| 发车 | 倒数结束后车辆起步，仪表提示「发车」 | [RaceSession.cs](../game/racing/RaceSession.cs) · [RaceHud.cs](../game/racing/RaceHud.cs) |
+| 重置车辆 | 把车放回当前位置附近的路面并停稳，本圈不计成绩；附近没有空位时提示稍后再试 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) · [RaceRules.cs](../src/Racing.Core/Racing/RaceRules.cs) |
 
 ## 默认操作
 
@@ -18,34 +27,45 @@
 | 重置车辆 | R | 按下左摇杆 |
 | 暂停 | Esc | 菜单键 |
 
-在「设置 → 键盘与手柄」中选中一个动作，再按新键或手柄按钮。油门、制动等连续动作也可以绑定摇杆或扳机。「恢复默认」会恢复键位和手柄死区。按住方向键逐渐打方向，松开后逐渐回正。摇杆可以直接控制转向幅度。[键位设置](../game/input/InputBindings.cs)
+自动换挡时，刹车键同时负责刹车和倒车。前进中按住它会减速，停稳后继续按住就挂入倒挡后退。倒车时两个键对调，刹车键变成后退油门，油门键变成刹车；停稳后按住油门键，车辆回到前进挡。[键位设置](../game/input/InputBindings.cs) · [踏板映射](../game/input/PlayerDrivingInput.cs)
 
 ## 驾驶辅助
 
-「标准」预设开启弯前自动刹车。接近急弯时可以继续按住油门，由辅助收油、减速，方向由你控制。你也可以自己提早刹车。想自己掌握刹车点，在赛前的「驾驶设置」里选「手动刹车」。两个预设都保留自动换挡、ABS、牵引力控制、稳定辅助和转向辅助。
+| 功能 | 玩家看到的结果 | 入口 |
+| --- | --- | --- |
+| 预设「标准」 | 开启全部辅助，接近弯道时自动收油并补制动 | [GameRoot.cs](../game/app/GameRoot.cs) |
+| 预设「手动刹车」 | 其他辅助全开，关掉弯前自动刹车；需要减速时只提示，不替你踩 | [GameRoot.cs](../game/app/GameRoot.cs) |
+| 自动换挡 | 关闭后由玩家自行升降挡，电脑车手同样参考车速和轮速换挡 | [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
+| 防抱死、牵引力控制、稳定辅助 | 关闭后相应干预停止 | [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
+| 转向辅助 | 车速越高，同样的输入打到的前轮角越小；关闭后可以打到车型的最大转角 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) |
+| 弯前自动刹车 | 有冲出路面的趋势时补充制动，并按需收油 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
+| 刹车提示 | 辅助算出的刹车比玩家踩得重时，仪表显示「自动刹车」；关掉自动刹车后，同一个判断只显示「刹车」 | [RaceHud.cs](../game/racing/RaceHud.cs) |
 
-仪表显示「自动刹车」时，辅助正在补充制动力。手动制动时，仪表会在需要减速时提示「刹车」。可以单独关闭「刹车提示」。选择「完成」保存设置。
+选择任一预设会把开关恢复成该预设的组合。改动任一开关后，预设一栏显示「自定义」；它只表示当前组合不是预设，不能选中。[GameRoot.cs](../game/app/GameRoot.cs)
 
-转向辅助开启时，高速长按方向键或推满摇杆，前轮转角会比低速时小。关闭后可以打到车辆的机械限位。松开油门后，车辆在风阻、滚阻和发动机制动作用下逐渐减速。
+## 比赛界面
 
-换到与行驶方向相反的挡位前，先把车减速到接近停稳。暂停菜单显示切换视角和重置车辆的键位，也可以从这里退出比赛。
+| 功能 | 玩家看到的结果 | 入口 |
+| --- | --- | --- |
+| 车速、挡位、转速 | 追尾、车头和保险杠视角显示在右下角；座舱视角由车内仪表显示 | [RaceHud.cs](../game/racing/RaceHud.cs) · [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |
+| 圈数 | 显示当前圈和总圈数，例如「第 1/3 圈」 | [RaceHud.cs](../game/racing/RaceHud.cs) |
+| 名次 | 快速比赛显示，完赛后隐藏 | [RaceHud.cs](../game/racing/RaceHud.cs) |
+| 圈速 | 本圈用时、最佳圈速，罚时单独一行 | [RaceHud.cs](../game/racing/RaceHud.cs) |
+| 暂停 | 显示继续、退出比赛和赛中键位；切到其他窗口时自动暂停 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceSession.cs](../game/racing/RaceSession.cs) |
+| 提示 | 逆行、超出赛道、抄近路、撞墙、驶入维修通道、重置车辆、附近有车 | [RaceRules.cs](../src/Racing.Core/Racing/RaceRules.cs) |
+| 结算 | 显示本场最佳有效圈速或名次、罚时，可重赛、返回比赛设置或主菜单 | [GameRoot.cs](../game/app/GameRoot.cs) |
 
-## 车辆与视角
+## 视角与车辆呈现
 
-参赛车辆共用 Road GT，八车比赛用不同车漆区分。按切换视角键依次查看追尾、座舱、车头和保险杠。座舱里的方向盘随前轮转动，仪表显示车速、挡位和转速，中央后视镜显示车后路况。车尾有常亮示宽灯，踩刹车时灯光变亮，挂倒挡时点亮白色倒车灯。[车型](../game/vehicles/cars/road_gt.tscn) · [视角](../game/racing/ChaseCamera.cs)
+追尾、座舱、车头、保险杠四种视角按切换键循环。座舱视角里方向盘随前轮转动，车内仪表显示车速、挡位和转速，中央后视镜显示车后路况。车尾示宽灯常亮，制动时变亮，倒车时点亮白色倒车灯。参赛车辆共用 Road GT，快速比赛用不同车漆区分。[ChaseCamera.cs](../game/racing/ChaseCamera.cs) · [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs)
 
-## 圈速与名次
+## 成绩与存档
 
-仪表显示正在跑的圈，例如「第 1/3 圈」。车身在起跑线宽度内正向通过后开始计时，再次这样通过才结束这一圈。线外开过起点不算。倒车在线内穿过起跑线不会多记一圈，下一次正向过线只抵消这次倒车。车头持续约一秒逆着赛道时显示「逆行」。
-
-四轮持续离开主路和路缘 0.3 秒，仪表显示「超出赛道，本圈不计成绩」。四轮驶入维修通道则显示「驶入维修通道，本圈不计成绩」。正常压路缘算在赛道内。抄过弯道内侧即使很短，本圈也不计成绩。撞到护栏时，计时赛显示「撞墙，本圈不计成绩」。
-
-计时赛照常计圈，只记录有效圈速。快速比赛中，出界的圈也照常计入比赛。抄近路获得时间优势时，罚时会计入完赛成绩。比赛中名次随行驶进度更新，最终名次按冲线用时加罚时排列。
-
-重置车辆把车放回当前位置附近的路面并停稳，仪表写「重置车辆，本圈不计成绩」。附近没有空位时显示「附近有车，稍后再试」。
-
-跑完选定圈数后显示本场最快有效圈速。[圈速与名次规则](../src/Racing.Core/Racing/RaceRules.cs)
-
-## 本地存档
-
-设置和最快圈速保存在本机。存档无法读取时，主菜单会提示。如果菜单提供「清除存档…」，清除后会从默认设置和空白成绩开始。清除失败时可以重试。[存档读写](../game/persistence/ProfileStore.cs)
+| 功能 | 玩家看到的结果 | 入口 |
+| --- | --- | --- |
+| 最佳圈速 | 按赛道和赛制分别记录，赛前和结算页显示 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 存档 | 设置和成绩保存在本机，读取失败时主菜单提示并提供清除存档 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 保存失败 | 主菜单说明本次设置和成绩没有保存 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 恢复备份 | 主存档读不出时使用备份，并说明已恢复 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
+| 显示器与音量 | 设置页提供全屏和音量 | [GameRoot.cs](../game/app/GameRoot.cs) |
+| 键位 | 设置页可改键盘和手柄键位、调手柄死区、恢复默认 | [GameRoot.cs](../game/app/GameRoot.Controls.cs) · [InputBindings.cs](../game/input/InputBindings.cs) |
