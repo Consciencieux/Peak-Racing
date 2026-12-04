@@ -28,14 +28,17 @@ public sealed class PlayerProfile
     public float SteeringDeadzone { get; set; } = DefaultSteeringDeadzone;
     [JsonRequired] public Dictionary<string, BindingOverride> ControlOverrides { get; set; } = new();
     public Dictionary<string, LapRecords> CircuitRecords { get; set; } = new();
+    public string? ImportedDriver { get; set; }
 
     public double? BestLap(string circuitId, RaceMode mode) =>
-        CircuitRecords.TryGetValue(circuitId, out var records)
+        mode == RaceMode.DriverShowcase ? null
+        : CircuitRecords.TryGetValue(circuitId, out var records)
             ? mode == RaceMode.TimeTrial ? records.TimeTrial : records.QuickRace
             : null;
 
     public bool RecordLap(string circuitId, RaceMode mode, double seconds)
     {
+        if (mode == RaceMode.DriverShowcase) return false;
         if (!IsLapTime(seconds) || BestLap(circuitId, mode) is double best && seconds >= best)
             return false;
         if (!CircuitRecords.TryGetValue(circuitId, out var records))

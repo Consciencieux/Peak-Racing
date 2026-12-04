@@ -77,8 +77,11 @@ public partial class GameRoot : Node
         if (store.NeedsRecovery) AddButton(actions, "清除存档…", ConfirmRecovery);
     }
 
-    private void ShowEvent()
+    private void ShowEvent() => ShowEvent(null);
+
+    private void ShowEvent(string? notice)
     {
+        menuLayer.Visible = true;
         VBoxContainer actions = NewPage("比赛");
         var circuits = new OptionButton();
         foreach (var circuit in CircuitDefinition.All)
@@ -89,6 +92,7 @@ public partial class GameRoot : Node
         var modes = new OptionButton();
         modes.AddItem("快速比赛", (int)RaceMode.QuickRace);
         modes.AddItem("计时赛", (int)RaceMode.TimeTrial);
+        modes.AddItem("AI 车手展示", (int)RaceMode.DriverShowcase);
         modes.Select(modes.GetItemIndex((int)selectedMode));
         AddEventField(actions, "赛制", modes);
 
@@ -118,24 +122,41 @@ public partial class GameRoot : Node
             if (best.HasValue) record.Text = $"最佳圈速 {RaceTime.Format(best.Value)}";
         }
 
+        var modelStatus = Text(notice ?? DriverModels.Status(profile), 17, Muted);
+        Button import = AddButton(actions, "导入模型", () => ChooseDriverModel(modelStatus));
+        actions.AddChild(modelStatus);
+        void ShowModelControls()
+        {
+            bool showcase = selectedMode == RaceMode.DriverShowcase;
+            import.Visible = showcase;
+            modelStatus.Visible = showcase;
+        }
+
         circuits.ItemSelected += index => { selectedCircuit = (int)index; RefreshRecord(); };
-        modes.ItemSelected += index => { selectedMode = (RaceMode)modes.GetItemId((int)index); RefreshRecord(); };
+        modes.ItemSelected += index =>
+        {
+            selectedMode = (RaceMode)modes.GetItemId((int)index);
+            RefreshRecord();
+            ShowModelControls();
+        };
         RefreshRecord();
+        ShowModelControls();
         AddButton(actions, "开始比赛", () =>
         {
             laps.Apply();
+            bool showcase = selectedMode == RaceMode.DriverShowcase;
             StartRace(new RaceOptions(CircuitDefinition.All[selectedCircuit], selectedMode, selectedLaps)
             {
-                SteeringAssist = profile.SteeringAssist,
-                CornerBraking = profile.CornerBraking,
-                BrakingIndicator = profile.BrakingIndicator,
-                Automatic = profile.Automatic,
-                Abs = profile.Abs,
-                TractionControl = profile.TractionControl,
-                StabilityControl = profile.StabilityControl,
+                SteeringAssist = showcase || profile.SteeringAssist,
+                CornerBraking = !showcase && profile.CornerBraking,
+                BrakingIndicator = !showcase && profile.BrakingIndicator,
+                Automatic = showcase || profile.Automatic,
+                Abs = showcase || profile.Abs,
+                TractionControl = showcase || profile.TractionControl,
+                StabilityControl = showcase || profile.StabilityControl,
                 CameraHint = bindings.Hint("camera_view"),
                 ResetHint = bindings.Hint("reset_car")
-            });
+            }, modelStatus);
         }, true);
         AddButton(actions, "驾驶设置", () => { laps.Apply(); ShowDrivingAssists(ShowEvent); });
         AddButton(actions, "返回", ShowMainMenu);
@@ -245,17 +266,59 @@ public partial class GameRoot : Node
         if (status != null) actions.AddChild(Text(status, 16, Accent));
     }
 
-    private void StartRace(RaceOptions options)
+    private void ChooseDriverModel(Label status)
+    {
+        var dialog = new FileDialog
+        {
+            FileMode = FileDialog.FileModeEnum.OpenDir,
+            Access = FileDialog.AccessEnum.Filesystem,
+            UseNativeDialog = true,
+            Title = "导入模型"
+        };
+        dialog.DirSelected += path =>
+        {
+            if (DriverModels.TryImport(profile, path, out string imported))
+            {
+                store.Save(profile);
+                status.Text = store.SaveFailed ? "模型已导入，设置这次没有保存。" : imported;
+            }
+            else status.Text = imported;
+            dialog.QueueFree();
+        };
+        dialog.Canceled += () => dialog.QueueFree();
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(960, 640));
+    }
+
+    private void StartRace(RaceOptions options, Label? modelStatus = null)
     {
         if (session != null) return;
+        DriverModel? model = null;
+        if (options.Mode == RaceMode.DriverShowcase)
+        {
+            try { model = DriverModels.Load(DriverModels.PackagePath); }
+            catch (Exception error) when (DriverModels.IsPackageError(error))
+            {
+                GD.PushWarning($"无法启动模型车手（{error.Message}）");
+                const string message = "请导入可用的车手模型。";
+                if (modelStatus != null) modelStatus.Text = message;
+                else ShowEvent(message);
+                return;
+            }
+        }
         menuLayer.Visible = false;
         session = new RaceSession(options, bestLap => RecordLap(options, bestLap),
-            (bestLap, position, penalty) => FinishRace(options, bestLap, position, penalty), LeaveRace);
+            (bestLap, position, penalty) => FinishRace(options, bestLap, position, penalty), LeaveRace, model, () =>
+            {
+                RemoveRace();
+                ShowEvent("模型车手无法继续比赛，请重新导入模型。");
+            });
         AddChild(session);
     }
 
     private void RecordLap(RaceOptions options, double bestLap)
     {
+        if (options.Mode == RaceMode.DriverShowcase) return;
         if (profile.RecordLap(options.Circuit.Id, options.Mode, bestLap) || store.SaveFailed || store.RecoveredBackup)
             store.Save(profile);
     }
@@ -311,7 +374,7 @@ public partial class GameRoot : Node
         return label;
     }
 
-    private static void AddButton(VBoxContainer parent, string text, Action action, bool primary = false)
+    private static Button AddButton(VBoxContainer parent, string text, Action action, bool primary = false)
     {
         var button = new Button { Text = text, CustomMinimumSize = new Vector2(360, 52), Alignment = HorizontalAlignment.Left };
         var normal = new StyleBoxFlat { BgColor = primary ? Accent : new Color("263943"), ContentMarginLeft = 18, CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 };
@@ -328,6 +391,7 @@ public partial class GameRoot : Node
         button.Pressed += action;
         parent.AddChild(button);
         if (primary) button.CallDeferred(Control.MethodName.GrabFocus);
+        return button;
     }
 
     private static void AddToggle(VBoxContainer parent, string text, bool initial, Action<bool> changed)

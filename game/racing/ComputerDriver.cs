@@ -28,6 +28,10 @@ internal sealed class ComputerDriver
     private const float SlowSpeed = 5;
     private const float StoppedSpeed = 1;
     private const float LengthMargin = 3;
+    public bool ForwardOnly { get; init; }
+    public float TargetSpeed { get; private set; }
+    public (float Offset, float Rate, float Error, float Target) Hint =>
+        (lineOffset, offsetSpeed, pedals.PreviousBrakeError, target.Offset);
     private const float LateralMargin = 0.25f;
     private const float StoppedLookahead = 24f;
     private const float TightPassSpeed = 2.5f;
@@ -87,7 +91,7 @@ internal sealed class ComputerDriver
     public DriverCommand Drive(LoopTrack track, VehicleHandle car, TrafficCar[] field, int index, float delta, bool finished)
     {
         TrafficCar own = field[index];
-        if (!finished && RecoverIfStuck(track, car, own, delta) is DriverCommand recoveryCommand)
+        if (!ForwardOnly && !finished && RecoverIfStuck(track, car, own, delta) is DriverCommand recoveryCommand)
             return recoveryCommand;
 
         float speed = Math.Max(0, own.Speed);
@@ -118,6 +122,7 @@ internal sealed class ComputerDriver
         float steering = Steer(track, car, own, here, ahead, speed, preview);
         float targetSpeed = finished ? Math.Min(here.Speed, 10) : here.Speed;
         targetSpeed = TrafficSpeed(track, field, index, targetSpeed, here.Curvature);
+        TargetSpeed = targetSpeed;
         var (throttle, brake) = pedals.Update(speed, targetSpeed, delta);
         var command = new DriverCommand(steering, throttle, brake);
         return manualGears ? command with { GearDelta = car.RecommendedGearDelta(command.Throttle) } : command;

@@ -16,6 +16,7 @@ public partial class RaceSession
     private RacingLine? brakingLine;
     private readonly SpeedController cornerPedals = new();
     private string? brakingNotice;
+    private DriverCommand previousPolicyCommand;
 
     private void InitializeDrivers()
     {
@@ -31,6 +32,14 @@ public partial class RaceSession
         float side = ComputerDriver.SideOffset(track, cars[0]);
         var left = new RacingLine(track, -side, limits);
         var right = new RacingLine(track, side, limits);
+        if (model != null)
+        {
+            var expert = model.Residual
+                ? new ComputerDriver(track, center, left, right, limits, projections[0].Lateral, manualGears: false)
+                    { ForwardOnly = true }
+                : null;
+            policy = new PolicyDriver(model, track, cars[0], options.Laps, cars.Count, expert);
+        }
         for (int index = 1; index < cars.Count; index++)
             drivers[index - 1] = new ComputerDriver(track, center, left, right, limits, projections[index].Lateral,
                 manualGears: !options.Automatic);
@@ -40,14 +49,14 @@ public partial class RaceSession
     {
         brakingNotice = null;
         var player = cars[0];
+        if (policy != null) RefreshTraffic();
         if (rules.Get(player.Id).Finished)
             player.ApplyInput(default);
-        else if (!playerResetPending)
+        else if (policy != null || !playerResetPending)
             player.ApplyInput(ReadPlayerCommand(player, delta));
 
         if (drivers.Length == 0) return;
-        for (int index = 0; index < cars.Count; index++)
-            traffic[index] = TrafficCar.Observe(track, cars[index], projections[index]);
+        if (policy == null) RefreshTraffic();
 
         for (int index = 1; index < cars.Count; index++)
         {
@@ -56,9 +65,24 @@ public partial class RaceSession
         }
     }
 
+    private void RefreshTraffic()
+    {
+        for (int index = 0; index < cars.Count; index++)
+            traffic[index] = TrafficCar.Observe(track, cars[index], projections[index]);
+    }
+
     private DriverCommand ReadPlayerCommand(VehicleHandle player, float delta)
     {
         var state = player.ReadState();
+        if (policy != null)
+        {
+            bool establish = !policyStarted;
+            policyStarted = true;
+            var direction = policy.Directions(cars, traffic, rules, previousPolicyCommand, establish);
+            previousPolicyCommand = playerInput.FromDirections(state, options.Automatic, delta, direction.X, direction.Y,
+                policy.Keyboard);
+            return previousPolicyCommand;
+        }
         var command = playerInput.Read(state, options.Automatic, delta);
         if (brakingLine == null) return command;
 

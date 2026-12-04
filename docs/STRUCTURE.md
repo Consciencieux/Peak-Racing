@@ -50,6 +50,7 @@ Peak-Racing/
 | 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) · [RaceOptions.cs](../game/racing/RaceOptions.cs) |
 | 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
 | 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
+| 导出的车手模型、导入 | [PolicyDriver.cs](../game/racing/PolicyDriver.cs) · [DriverModels.cs](../game/persistence/DriverModels.cs) |
 | 弯前自动刹车与踏板控制 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) · [SpeedController.cs](../src/Racing.Core/AI/SpeedController.cs) |
 | 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
 | 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |

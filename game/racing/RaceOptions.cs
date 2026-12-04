@@ -2,7 +2,7 @@ using Racing.Game.Tracks;
 
 namespace Racing.Game.Racing;
 
-public enum RaceMode { QuickRace, TimeTrial }
+public enum RaceMode { QuickRace, TimeTrial, DriverShowcase }
 
 public sealed record RaceOptions(CircuitDefinition Circuit, RaceMode Mode, int Laps)
 {

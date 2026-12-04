@@ -3,6 +3,7 @@ using Racing.Core.Driving;
 using Racing.Core.Racing;
 using Racing.Core.Tracks;
 using Racing.Game.Tracks;
+using Racing.Game.Persistence;
 using Racing.Game.Vehicles;
 
 namespace Racing.Game.Racing;
@@ -11,6 +12,8 @@ public partial class RaceSession : Node3D
 {
     private const string PlayerId = "Player";
     private readonly RaceOptions options;
+    private readonly DriverModel? model;
+    private readonly Action modelFailed;
     private readonly Action<double> recordLap;
     private readonly Action<double, int, double> completed;
     private readonly Action leave;
@@ -19,6 +22,8 @@ public partial class RaceSession : Node3D
     private RaceRules rules = null!;
     private TrackProjection[] projections = [];
     private bool playerResetPending;
+    private bool policyStarted;
+    private PolicyDriver? policy;
     private Camera3D camera = null!;
     private ChaseCamera chaseCamera = null!;
     private RaceHud hud = null!;
@@ -30,9 +35,12 @@ public partial class RaceSession : Node3D
     private bool resetRequested;
     private bool finished;
 
-    public RaceSession(RaceOptions options, Action<double> recordLap, Action<double, int, double> completed, Action leave)
+    internal RaceSession(RaceOptions options, Action<double> recordLap, Action<double, int, double> completed,
+        Action leave, DriverModel? model, Action modelFailed)
     {
         this.options = options;
+        this.model = model;
+        this.modelFailed = modelFailed;
         this.recordLap = recordLap;
         this.completed = completed;
         this.leave = leave;
@@ -69,7 +77,7 @@ public partial class RaceSession : Node3D
             projections[index] = track.Project(TrackCoordinates.ToNumerics(position));
         }
         rules = new RaceRules(track, cars.Select(car => car.Id), options.Laps,
-            options.Mode == RaceMode.QuickRace);
+            options.Mode != RaceMode.TimeTrial);
         ObserveCars(0, establishPositions: true);
         InitializeDrivers();
 
@@ -99,7 +107,7 @@ public partial class RaceSession : Node3D
             chaseCamera.SnapNext();
             GetViewport().SetInputAsHandled();
         }
-        else if (countdown == 0 && input.IsActionPressed("reset_car"))
+        else if (model == null && countdown == 0 && input.IsActionPressed("reset_car"))
         {
             resetRequested = true;
             GetViewport().SetInputAsHandled();
@@ -146,9 +154,16 @@ public partial class RaceSession : Node3D
         if (resetRequested)
         {
             resetRequested = false;
-            if (!player.Finished) ResetPlayer();
+            if (policy == null && !player.Finished) ResetPlayer();
         }
-        UpdateDriving((float)delta);
+        try { UpdateDriving((float)delta); }
+        catch (Exception error) when (model != null && DriverModels.IsPackageError(error))
+        {
+            GD.PushWarning($"模型车手无法继续比赛（{error.Message}）");
+            finished = true;
+            Callable.From(modelFailed).CallDeferred();
+            return;
+        }
         SampleCamera((float)delta);
     }
 
@@ -209,10 +224,13 @@ public partial class RaceSession : Node3D
         wrongWaySeconds = pointingBack ? wrongWaySeconds + delta : 0;
         string? alert = resetAlertLeft > 0 ? "附近有车，稍后再试" : player.Notice;
         if (wrongWaySeconds >= WrongWaySeconds) alert = alert == null ? "逆行" : alert + "\n逆行";
+        if (policy != null) alert = alert == null ? "模型车手" : "模型车手\n" + alert;
         if (player.Finished) alert = "正在结算";
         hud.ShowRace(car.ReadState(), player, rules.PositionOf(PlayerId), cars.Count, countdown, rules.Elapsed, alert,
             cameraMode == DrivingView.Cockpit, brakingNotice);
     }
+
+    public override void _ExitTree() => model?.Dispose();
 
     private void ExitRace()
     {
@@ -224,7 +242,7 @@ public partial class RaceSession : Node3D
 
     private void SetPaused(bool paused)
     {
-        if (paused) playerInput.Reset();
+        if (paused && model == null) playerInput.Reset();
         GetTree().Paused = paused;
         hud.ShowPause(paused);
     }

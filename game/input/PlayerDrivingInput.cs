@@ -9,17 +9,22 @@ public sealed class PlayerDrivingInput
 
     public void Reset() => steering.Reset();
 
-    public DriverCommand Read(VehicleState state, bool automatic, float delta)
+    public DriverCommand Read(VehicleState state, bool automatic, float delta) => Build(state, automatic, delta,
+        DigitalPressed("drive_left"), DigitalPressed("drive_right"), Input.GetAxis("drive_left", "drive_right"),
+        Input.GetActionStrength("accelerate"), Input.GetActionStrength("brake"), Input.GetActionStrength("handbrake"),
+        (Input.IsActionJustPressed("shift_up") ? 1 : 0) - (Input.IsActionJustPressed("shift_down") ? 1 : 0),
+        Input.GetActionStrength("clutch"));
+
+    public DriverCommand FromDirections(VehicleState state, bool automatic, float delta, float steer, float longitudinal, bool keyboard) =>
+        Build(state, automatic, delta, keyboard && steer < 0, keyboard && steer > 0, keyboard ? 0 : steer,
+            Math.Clamp(longitudinal, 0f, 1f), Math.Clamp(-longitudinal, 0f, 1f), 0f, 0, 0f);
+
+    private DriverCommand Build(VehicleState state, bool automatic, float delta, bool left, bool right, float steerAxis,
+        float accelerate, float brake, float handbrake, int shift, float clutch)
     {
-        bool left = DigitalPressed("drive_left");
-        bool right = DigitalPressed("drive_right");
-        float axis = Input.GetAxis("drive_left", "drive_right");
-        float steer = steering.Update(left, right, axis, delta);
-        int shift = (Input.IsActionJustPressed("shift_up") ? 1 : 0) - (Input.IsActionJustPressed("shift_down") ? 1 : 0);
-        float handbrake = Input.GetActionStrength("handbrake");
-        var (throttle, brake, direction) = MapPedals(Input.GetActionStrength("accelerate"),
-            Input.GetActionStrength("brake"), handbrake, automatic, state.Gear);
-        return new DriverCommand(steer, throttle, brake, handbrake, Input.GetActionStrength("clutch"), shift, direction);
+        float steer = steering.Update(left, right, steerAxis, delta);
+        var (throttle, shapedBrake, direction) = MapPedals(accelerate, brake, handbrake, automatic, state.Gear);
+        return new DriverCommand(steer, throttle, shapedBrake, handbrake, clutch, shift, direction);
     }
 
     internal static (float Throttle, float Brake, DriveDirection Direction) MapPedals(

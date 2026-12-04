@@ -76,7 +76,9 @@ public partial class RaceHud : CanvasLayer
         exit.Pressed += leaveRace;
         actions.AddChild(exit);
         var shortcuts = HudLabel(14);
-        shortcuts.Text = $"赛中键位\n切换视角  {options.CameraHint}\n重置车辆  {options.ResetHint}";
+        shortcuts.Text = options.Mode != RaceMode.DriverShowcase
+            ? $"赛中键位\n切换视角  {options.CameraHint}\n重置车辆  {options.ResetHint}"
+            : $"赛中键位\n切换视角  {options.CameraHint}";
         actions.AddChild(shortcuts);
     }
 
@@ -93,7 +95,7 @@ public partial class RaceHud : CanvasLayer
         }
         int lap = Math.Clamp(Math.Max(player.LapCount, 1), 1, options.Laps);
         lapLabel.Text = $"第 {lap}/{options.Laps} 圈";
-        positionLabel.Visible = options.Mode == RaceMode.QuickRace && !player.Finished;
+        positionLabel.Visible = options.Mode != RaceMode.TimeTrial && !player.Finished;
         positionLabel.Text = $"名次 {place}/{count}";
         statusLabel.Visible = alert != null;
         if (alert != null) statusLabel.Text = alert;
