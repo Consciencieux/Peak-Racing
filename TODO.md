@@ -22,4 +22,4 @@
 ## 性能与发布
 
 - [ ] 在 Apple Silicon 上以 1080p、八车、120 Hz 物理检查帧率和帧时间，以稳定接近 60 FPS 为目标调校反射、灯光、雨滴、玻璃和模型细节。[构建与导出](CONTRIBUTING.md)
-- [ ] 完成整圈试驾与八车比赛回放，整理素材署名，并导出可启动的 Apple Silicon 游戏包。[资产署名](game/assets/ATTRIBUTION.md) · [构建与导出](CONTRIBUTING.md)
+- [ ] 完成整圈试驾与八车比赛回放，整理素材署名，并导出可启动的 Apple Silicon 游戏包。素材署名与导出步骤见[资产署名](game/assets/ATTRIBUTION.md)和[构建与导出](CONTRIBUTING.md)。

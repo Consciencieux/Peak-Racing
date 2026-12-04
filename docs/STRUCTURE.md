@@ -45,24 +45,24 @@ Peak-Racing/
 | --- | --- |
 | 主菜单、驾驶设置、结果页 | [GameRoot.cs](../game/app/GameRoot.cs) |
 | 默认键位、手柄轴和死区 | [InputBindings.cs](../game/input/InputBindings.cs) |
-| 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs) · [HumanSteer.cs](../src/Racing.Core/Driving/HumanSteer.cs) |
-| 转向辅助曲线、前轮执行器和换挡 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
-| 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) · [RaceOptions.cs](../game/racing/RaceOptions.cs) |
-| 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs) · [ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
-| 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs) · [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
-| 导出的车手模型、导入 | [PolicyDriver.cs](../game/racing/PolicyDriver.cs) · [DriverModels.cs](../game/persistence/DriverModels.cs) |
-| 弯前自动刹车与踏板控制 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) · [SpeedController.cs](../src/Racing.Core/AI/SpeedController.cs) |
+| 玩家键盘和手柄输入 | [PlayerDrivingInput.cs](../game/input/PlayerDrivingInput.cs)、[HumanSteer.cs](../src/Racing.Core/Driving/HumanSteer.cs) |
+| 转向辅助曲线、前轮执行器和换挡 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn)、[vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
+| 可选赛道、赛制与圈数 | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs)、[RaceOptions.cs](../game/racing/RaceOptions.cs) |
+| 发车位、暂停与镜头 | [RaceSession.cs](../game/racing/RaceSession.cs)、[ChaseCamera.cs](../game/racing/ChaseCamera.cs) |
+| 电脑车手、重置位置 | [ComputerDriver.cs](../game/racing/ComputerDriver.cs)、[RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
+| 导出的车手模型、导入 | [PolicyDriver.cs](../game/racing/PolicyDriver.cs)、[DriverModels.cs](../game/persistence/DriverModels.cs) |
+| 弯前自动刹车与踏板控制 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs)、[SpeedController.cs](../src/Racing.Core/AI/SpeedController.cs) |
 | 每条走线的弯速与制动距离 | [RacingLine.cs](../src/Racing.Core/AI/RacingLine.cs) |
-| 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs) · [RaceTime.cs](../game/racing/RaceTime.cs) |
-| 赛道场景、路线与碰撞 | [Street 1](../game/tracks/street_1/) · [Pinabashi Park](../game/tracks/pinabashi/) · [RaceCircuit.cs](../game/tracks/RaceCircuit.cs) |
+| 比赛仪表与圈速格式 | [RaceHud.cs](../game/racing/RaceHud.cs)、[RaceTime.cs](../game/racing/RaceTime.cs) |
+| 赛道场景、路线与碰撞 | [Street 1](../game/tracks/street_1/)、[Pinabashi Park](../game/tracks/pinabashi/)、[RaceCircuit.cs](../game/tracks/RaceCircuit.cs) |
 | 天空、日照与反射 | [TrackPresentation.tscn](../game/tracks/TrackPresentation.tscn) |
-| 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs) · [VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
-| 引擎声播放与素材生成 | [EngineAudio.cs](../game/vehicles/EngineAudio.cs) · [生成脚本](../scripts/engine-audio/generate.py) |
+| 车辆装配与驾驶输入接口 | [VehicleFactory.cs](../game/vehicles/VehicleFactory.cs)、[VehicleHandle.cs](../game/vehicles/VehicleHandle.cs) |
+| 引擎声播放与素材生成 | [EngineAudio.cs](../game/vehicles/EngineAudio.cs)、[生成脚本](../scripts/engine-audio/generate.py) |
 | 车漆、制动灯与相机锚点 | [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |
-| 当前使用的车型与调校 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) · [物理脚本](../game/addons/gevp/scripts/) |
+| 当前使用的车型与调校 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn)、[物理脚本](../game/addons/gevp/scripts/) |
 | 入库资产署名 | [ATTRIBUTION.md](../game/assets/ATTRIBUTION.md) |
 | 车辆回归场景 | [VehicleRegression.tscn](../game/tests/VehicleRegression.tscn) |
 | 起跑线、沿程和切弯规则 | [Racing.RulesCheck](../tests/Racing.RulesCheck/) |
 | 赛道投影、弯速规划、计时与排名 | [Racing.Core](../src/Racing.Core/) |
 | 本地成绩和设置的读写 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
-| 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot) · [export_presets.cfg](../game/export_presets.cfg) |
+| 启动场景、物理频率与导出平台 | [project.godot](../game/project.godot)、[export_presets.cfg](../game/export_presets.cfg) |

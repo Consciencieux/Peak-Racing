@@ -106,7 +106,15 @@ public sealed class InputBindings(PlayerProfile profile)
             .Where(binding => binding.IsKeyboard == keyboard).Select(Describe));
     }
 
-    public string Hint(string id) => $"{Display(id, true)} · {Display(id, false)}";
+    public string Hint(string id)
+    {
+        string keyboard = Display(id, true), gamepad = Display(id, false);
+        if (string.IsNullOrEmpty(gamepad))
+            return keyboard;
+        if (string.IsNullOrEmpty(keyboard))
+            return $"手柄 {gamepad}";
+        return $"键盘 {keyboard}，手柄 {gamepad}";
+    }
 
     public static bool AreValidOverrides(IReadOnlyDictionary<string, BindingOverride>? overrides)
     {

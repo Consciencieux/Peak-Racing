@@ -21,4 +21,4 @@ Peak Racing 是一款离线桌面赛车游戏。驾驶 Road GT 在 Street 1 或 
 | [更新日志](CHANGELOG.md) | 各版本的主要变化 |
 | [开发约定](AGENTS.md) | 分支、工具和文档归属 |
 | [待办](TODO.md) | 尚未完成的工作 |
-| [项目许可证](LICENSE) · [third_party](third_party/) | 许可证原文 |
+| [项目许可证](LICENSE)、[third_party](third_party/) | 许可证原文 |

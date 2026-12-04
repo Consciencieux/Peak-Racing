@@ -4,7 +4,7 @@
 
 ## Godot 和 .NET
 
-场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。[global.json](global.json) · [Racing.Game.csproj](game/Racing.Game.csproj)
+场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。工程配置见 [global.json](global.json) 和 [Racing.Game.csproj](game/Racing.Game.csproj)。
 
 在仓库根目录确认终端选中了哪个 SDK。
 

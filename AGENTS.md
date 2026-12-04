@@ -20,7 +20,7 @@
 ## 车辆与驾驶
 
 - 玩家和电脑车手共用同一套车辆物理、轮胎模型和转向执行器。不要给其中一方单独加抓地、限速或稳定逻辑，差异只能出现在输入怎么算出来。
-- 车辆物理以 GEVP 脚本和 `road_gt.tscn` 的调校为准。抓地异常时先查轮子接触的路面分组和车轮参数。[车型](game/vehicles/cars/road_gt.tscn) · [车辆装配](game/vehicles/VehicleFactory.cs)
+- 车辆物理以 GEVP 脚本和 `road_gt.tscn` 的调校为准。抓地异常时先查轮子接触的路面分组和车轮参数，车型与装配分别见[车型](game/vehicles/cars/road_gt.tscn)和[车辆装配](game/vehicles/VehicleFactory.cs)。
 - 采用 TORCS、Speed Dreams 等现成算法时，在代码里注明出处和本作怎么用它。不要自行发明走线或刹车模型。
 - 默认键位参考已发行的赛车游戏。改键位时同步改 [功能目录](docs/FEATURES.md#默认操作) 和比赛内的键位提示。
 
