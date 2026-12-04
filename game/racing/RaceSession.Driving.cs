@@ -78,7 +78,7 @@ public partial class RaceSession
         {
             bool establish = !policyStarted;
             policyStarted = true;
-            var direction = policy.Directions(cars, traffic, rules, previousPolicyCommand, establish);
+            var direction = policy.Directions(cars, traffic, rules, previousPolicyCommand, establish, camera);
             previousPolicyCommand = playerInput.FromDirections(state, options.Automatic, delta, direction.X, direction.Y,
                 policy.Keyboard);
             return previousPolicyCommand;

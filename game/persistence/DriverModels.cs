@@ -9,7 +9,7 @@ namespace Racing.Game.Persistence;
 internal static class DriverModels
 {
     private static readonly (string Name, int MaxBytes)[] Files =
-        [("model.json", 16_384), ("observation.json", 32_768), ("policy.onnx", 4_194_304)];
+        [("model.json", 16_384), ("observation.json", 32_768), ("policy.onnx", 32 * 1024 * 1024)];
 
     public static string PackagePath => ProjectSettings.GlobalizePath("user://driver-model.zip");
 

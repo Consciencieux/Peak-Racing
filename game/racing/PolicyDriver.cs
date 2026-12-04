@@ -33,6 +33,8 @@ internal sealed class PolicyDriver
     private Vector3 previousVelocity;
     private Vector2 lastAction;
     private Vector2 held;
+    private DriverView? view;
+    private readonly Queue<byte[]> images = new();
     private int ticksHeld = DriverModel.Repeat;
 
     public PolicyDriver(DriverModel model, LoopTrack track, VehicleHandle car, int laps, int fieldSize, ComputerDriver? expert)
@@ -56,14 +58,14 @@ internal sealed class PolicyDriver
     }
 
     public Vector2 Directions(IReadOnlyList<VehicleHandle> cars, TrafficCar[] field, RaceRules rules,
-        DriverCommand previous, bool establish)
+        DriverCommand previous, bool establish, Camera3D camera)
     {
         if (establish) route.Establish(rules.Get(car.Id).Distance);
         else route.Advance(rules.Get(car.Id).Distance);
         if (ticksHeld >= DriverModel.Repeat)
         {
             Vector2 baseline = ExpertInput(field, previous);
-            float[] observation = Encode(cars, field, rules, establish ? 0 : ticksHeld, baseline);
+            float[] observation = model.Vision ? Capture(camera) : Encode(cars, field, rules, establish ? 0 : ticksHeld, baseline);
             Vector2 action = model.Actor.Evaluate(observation);
             held = expert == null ? action : (baseline + action * model.ResidualScale).Clamp(-Vector2.One, Vector2.One);
             lastAction = held;
@@ -71,6 +73,28 @@ internal sealed class PolicyDriver
         }
         ticksHeld++;
         return held;
+    }
+
+    private float[] Capture(Camera3D camera)
+    {
+        view ??= new DriverView(camera.GetParent());
+        view.Camera.GlobalTransform = camera.GlobalTransform;
+        view.Camera.Fov = camera.Fov;
+        var rgb = view.Capture();
+        if (images.Count == DriverView.Frames) images.Dequeue();
+        images.Enqueue(rgb);
+        while (images.Count < DriverView.Frames) images.Enqueue(rgb);
+        int plane = DriverView.Width * DriverView.Height;
+        var tensor = new float[plane * 3 * DriverView.Frames];
+        int offset = 0;
+        foreach (var frame in images)
+        {
+            for (int i = 0; i < plane; i++)
+                for (int channel = 0; channel < 3; channel++)
+                    tensor[offset + channel * plane + i] = frame[3 * i + channel];
+            offset += 3 * plane;
+        }
+        return tensor;
     }
 
     private Vector2 ExpertInput(TrafficCar[] field, DriverCommand previous)

@@ -85,7 +85,7 @@ public partial class RaceSession : Node3D
         AddChild(camera);
         chaseCamera = new ChaseCamera(camera);
         UpdateCamera(0);
-        hud = new RaceHud(options, () => SetPaused(false), ExitRace);
+        hud = new RaceHud(options, () => SetPaused(false), ExitRace, model?.Vision == true);
         AddChild(hud);
         UpdateHud(0);
     }
@@ -101,7 +101,7 @@ public partial class RaceSession : Node3D
         }
         if (GetTree().Paused) return;
 
-        if (input.IsActionPressed("camera_view"))
+        if (model?.Vision != true && input.IsActionPressed("camera_view"))
         {
             cameraMode = cameraMode == DrivingView.Bumper ? DrivingView.Chase : cameraMode + 1;
             chaseCamera.SnapNext();

@@ -24,6 +24,7 @@ internal sealed class DriverModel : IDisposable
     public float[] Lookahead { get; }
     public float Clip { get; }
     public float SensorRange { get; }
+    public bool Vision { get; }
     public bool Keyboard { get; }
     public bool Residual { get; }
     public Vector2 ResidualScale { get; }
@@ -51,6 +52,27 @@ internal sealed class DriverModel : IDisposable
             "policy" => false,
             _ => throw new InvalidDataException("Unknown policy control")
         };
+        string? observationType = meta.TryGetProperty("observation", out var type) ? type.GetString() : "state";
+        if (observationType is not ("state" or "vision")) throw new InvalidDataException("Unknown observation type");
+        Vision = observationType == "vision";
+        if (Vision)
+        {
+            int channels = DriverView.Frames * 3;
+            if (Residual || meta.GetProperty("input_dim").GetInt32() != channels * DriverView.Height * DriverView.Width
+                || meta.GetProperty("decision_hz").GetSingle() != PhysicsHz / Repeat || meta.GetProperty("action_dim").GetInt32() != 2
+                || spec.GetProperty("physics_hz").GetInt32() != PhysicsHz || spec.GetProperty("action_repeat").GetInt32() != Repeat
+                || spec.GetProperty("width").GetInt32() != DriverView.Width || spec.GetProperty("height").GetInt32() != DriverView.Height
+                || spec.GetProperty("history").GetInt32() != DriverView.Frames || spec.GetProperty("view").GetString() != "chase"
+                || spec.GetProperty("layout").GetString() != "CHW" || spec.GetProperty("color").GetString() != "RGB8"
+                || spec.GetProperty("history_order").GetString() != "oldest_to_current"
+                || spec.GetProperty("reset_history").GetString() != "repeat_first"
+                || !spec.GetProperty("action").EnumerateArray().Select(x => x.GetString()).SequenceEqual(new[] { "steering_right", "accelerator_minus_brake_input" }))
+                throw new InvalidDataException("Incompatible camera contract");
+            Groups = [];
+            Lookahead = [];
+            Actor = new OnnxActor(network, [channels, DriverView.Height, DriverView.Width], Keyboard);
+            return;
+        }
         int inputSize = Residual ? 264 : 256;
         if (meta.GetProperty("input_dim").GetInt32() != inputSize || meta.GetProperty("action_dim").GetInt32() != 2
             || meta.GetProperty("decision_hz").GetSingle() != PhysicsHz / Repeat
@@ -85,7 +107,7 @@ internal sealed class DriverModel : IDisposable
             ResidualScale = new Vector2(scale[0], scale[1]);
         }
 
-        Actor = new OnnxActor(network, inputSize, Keyboard);
+        Actor = new OnnxActor(network, [inputSize], Keyboard);
     }
 
     private static bool Positive(float number) => float.IsFinite(number) && number > 0;

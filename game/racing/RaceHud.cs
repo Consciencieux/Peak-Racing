@@ -9,14 +9,16 @@ public partial class RaceHud : CanvasLayer
     private readonly RaceOptions options;
     private readonly Action resumeRace;
     private readonly Action leaveRace;
+    private readonly bool fixedView;
     private Label speedLabel = null!, lapLabel = null!, positionLabel = null!, timeLabel = null!, countdownLabel = null!, statusLabel = null!;
     private Label brakeAssistLabel = null!;
     private ColorRect pausePanel = null!;
     private Button resumeButton = null!;
 
-    public RaceHud(RaceOptions options, Action resumeRace, Action leaveRace)
+    public RaceHud(RaceOptions options, Action resumeRace, Action leaveRace, bool fixedView = false)
     {
         this.options = options;
+        this.fixedView = fixedView;
         this.resumeRace = resumeRace;
         this.leaveRace = leaveRace;
     }
@@ -80,6 +82,7 @@ public partial class RaceHud : CanvasLayer
             ? $"赛中键位\n切换视角  {options.CameraHint}\n重置车辆  {options.ResetHint}"
             : $"赛中键位\n切换视角  {options.CameraHint}";
         actions.AddChild(shortcuts);
+        shortcuts.Visible = !fixedView;
     }
 
     public void ShowRace(VehicleState car, RacerProgress player, int place, int count, double countdown, double elapsed,

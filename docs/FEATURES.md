@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | 赛道选择 | 可选 Street 1 或 Pinabashi Park | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) |
 | 快速比赛 | 玩家和七名电脑车手同场，显示名次 | [RaceSession.cs](../game/racing/RaceSession.cs) |
-| AI 车手展示 | 在比赛设置中选择「AI 车手展示」，导入训练导出的模型文件夹。模型接管玩家车辆参加八车比赛，镜头继续跟随这辆车，可以切换视角和暂停 | [比赛设置](../game/app/GameRoot.cs) · [车手模型](../game/racing/PolicyDriver.cs) |
+| AI 车手展示 | 在比赛设置中选择「AI 车手展示」，导入训练导出的模型文件夹。模型接管玩家车辆参加八车比赛，镜头继续跟随这辆车，可以暂停；数值车手还可切换视角 | [比赛设置](../game/app/GameRoot.cs) · [车手模型](../game/racing/PolicyDriver.cs) |
 | 计时赛 | 单独发车，不显示名次，只记录圈速 | [RaceSession.cs](../game/racing/RaceSession.cs) |
 | 圈数 | 赛前可选；重赛沿用本场赛道、赛制和圈数 | [GameRoot.cs](../game/app/GameRoot.cs) |
 | 发车 | 倒数结束后车辆起步，仪表提示「发车」 | [RaceSession.cs](../game/racing/RaceSession.cs) · [RaceHud.cs](../game/racing/RaceHud.cs) |
 | 重置车辆 | 把车放回当前位置附近的路面并停稳，本圈不计成绩；附近没有空位时提示稍后再试 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) · [RaceRules.cs](../src/Racing.Core/Racing/RaceRules.cs) |
 
-在「AI 车手展示」中，选包含 `model.json`、`observation.json` 和 `policy.onnx` 的导出文件夹。游戏识别模型的键盘或手柄操作方式，使用训练时的自动挡和车辆辅助设置。展示成绩单独显示在本场结果中。
+在「AI 车手展示」中，选包含 `model.json`、`observation.json` 和 `policy.onnx` 的导出文件夹。视觉车手观察玩家追尾视角的连续画面，数值车手使用赛道与车辆观测。游戏识别模型的键盘或手柄操作方式，使用训练时的自动挡和车辆辅助设置。展示成绩单独显示在本场结果中。
 
 ## 默认操作
 
