@@ -57,7 +57,7 @@
 
 ## 视角与车辆呈现
 
-追尾、座舱、车头、保险杠四种视角按切换键循环。座舱视角里方向盘随前轮转动，车内仪表显示车速、挡位和转速，中央后视镜显示车后路况。车尾示宽灯常亮，制动时变亮，倒车时点亮白色倒车灯。参赛车辆共用 Road GT，快速比赛用不同车漆区分。[ChaseCamera.cs](../game/racing/ChaseCamera.cs) · [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs)
+追尾、座舱、车头、保险杠四种视角按切换键循环。刹车时画面略微拉近，转弯时略向弯外偏。座舱视角里方向盘随前轮转动，车内仪表显示车速、挡位和转速，中央后视镜显示车后路况。车尾示宽灯常亮，制动时变亮，倒车时点亮白色倒车灯。参赛车辆共用 Road GT，快速比赛用不同车漆区分。[ChaseCamera.cs](../game/racing/ChaseCamera.cs) · [VehicleVisual.cs](../game/vehicles/VehicleVisual.cs)
 
 ## 成绩与存档
 

@@ -144,6 +144,7 @@ public partial class RaceSession
                 playerResetPending = true;
                 rules.DiscardLap(car.Id);
                 car.QueueReset(pose);
+                chaseCamera.ResetMotion();
                 return;
             }
         }

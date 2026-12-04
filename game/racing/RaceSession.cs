@@ -121,7 +121,11 @@ public partial class RaceSession : Node3D
         if (launching)
         {
             countdown = Math.Max(0, countdown - delta);
-            if (countdown > 0) return;
+            if (countdown > 0)
+            {
+                SampleCamera((float)delta);
+                return;
+            }
         }
         else
         {
@@ -145,6 +149,13 @@ public partial class RaceSession : Node3D
             if (!player.Finished) ResetPlayer();
         }
         UpdateDriving((float)delta);
+        SampleCamera((float)delta);
+    }
+
+    private void SampleCamera(float delta)
+    {
+        if (cars.Count > 0)
+            chaseCamera.SampleMotion(cars[0].Body, delta);
     }
 
     public override void _Process(double delta)
@@ -180,7 +191,7 @@ public partial class RaceSession : Node3D
             }
             if (resetApplied)
             {
-                chaseCamera.SnapNext();
+                chaseCamera.ResetMotion();
                 playerResetPending = false;
             }
         }
