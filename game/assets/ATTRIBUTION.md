@@ -1,6 +1,8 @@
 # 资产署名
 
-本目录内资源与仓库代码许可相互独立。下列条目记录入库来源、许可和实际改动。
+## 车辆物理
+
+车身和车轮脚本改自 Godot Easy Vehicle Physics（GEVP）。插件附带的 [MIT 许可证](../addons/gevp/LICENSE)保留 David Shoemaker、Dechode 与 Baron Wittman 的署名。
 
 ## Noto Sans SC
 
@@ -8,7 +10,7 @@
 
 ## Road GT 引擎声
 
-引擎声由 Ange Yaghi 的 Engine Sim 生成，使用上游的 F136 V8 配置和 `smooth_39.wav` 排气脉冲响应。每个转速的双声道素材分别保存收油与带负载的循环，进入比赛后混为车辆的单声道声源。固定版本、许可证和生成脚本分别是[固定版本](https://github.com/ange-yaghi/engine-sim/tree/85f7c3b959a908ed5232ede4f1a4ac7eafe6b630)、[MIT 许可证](audio/ENGINE-SIM-LICENSE.txt)和[生成脚本](../../scripts/engine-audio/generate.py)。
+引擎声由 Ange Yaghi 的 [Engine Sim](https://github.com/ange-yaghi/engine-sim/tree/85f7c3b959a908ed5232ede4f1a4ac7eafe6b630) 生成，使用上游的 F136 V8 配置和 `smooth_39.wav` 排气脉冲响应。本作的[生成脚本](../../scripts/engine-audio/generate.py)将每个转速的收油与带负载循环分别写入两个声道。[MIT 许可证](audio/ENGINE-SIM-LICENSE.txt)
 
 ## Mid-Engine Supercar（`vehicles/road_gt/`）
 
@@ -21,7 +23,7 @@
 - 模型：`vehicles/road_gt/road_gt.glb`
 - 改动：解码 `EXT_meshopt_compression` 与 `KHR_texture_basisu`（KTX2 → PNG/JPEG），使 Godot 4.7.2 可导入；在 Blender 中绕竖直轴旋转，使 Godot 前方为 `-Z`、上方为 `+Y`；保持米制与根缩放 `(1,1,1)`；车漆材质名保持 `paint`
 
-入库贴图按原始通道顺序修正了转换时对调的红蓝通道。车型资源单独定义车漆、玻璃和灯罩材质，倒车灯装在 Road GT 场景上。车身、内饰和轮组沿用原模型。[车型场景](../vehicles/cars/road_gt.tscn)
+入库贴图按原始通道顺序修正了转换时对调的红蓝通道。车身、内饰和轮组沿用原模型，车漆、玻璃、灯罩材质与倒车灯由本作另行装配。
 
 ## Street 1（`environment/street_1/`）
 
@@ -35,6 +37,6 @@ Peak Racing 使用 LibreCorsa 的 AGPL-3.0 转换器离线生成 GLB，维持米
 
 ## Pinabashi Park（`environment/pinabashi/`）
 
-赛道由 Christophe Guionneau、Bernhard Wymann 和 Eckhard M. Jaeger 制作。场景与贴图采用 Free Art License，路线 XML 采用 GPL-2.0-or-later。源包是 Speed Dreams 资源清单中的 Pinabashi revision 0，SHA-256 为 `0ebae81a6e241a008742514e01ef93117fb0c8ee0b4333dd4f4a61114a899c4c`。原始资源包、资源清单与许可证见[原始资源包](https://files.speed-dreams.net/public/21f37ed6c3fc3d8a4c0a726957b29b13)、[资源清单](https://www.speed-dreams.net/assets.json)和[许可证](../../third_party/speed-dreams/)。
+赛道由 Christophe Guionneau、Bernhard Wymann 和 Eckhard M. Jaeger 制作。场景与贴图采用 [Free Art License](../../third_party/speed-dreams/Free-Art-License-1.3.txt)，路线 XML 采用 [GPL-2.0-or-later](../../third_party/speed-dreams/COPYING.txt)。[原始资源包](https://files.speed-dreams.net/public/21f37ed6c3fc3d8a4c0a726957b29b13)对应 Speed Dreams [资源清单](https://www.speed-dreams.net/assets.json)中的 Pinabashi revision 0，SHA-256 为 `0ebae81a6e241a008742514e01ef93117fb0c8ee0b4333dd4f4a61114a899c4c`。
 
 沿用 Street 1 的 LibreCorsa 转换器和 Speed Dreams 基础贴图。转换保留原路线及坡度，把 XML 中旧名 `gt1-*` 对应到源包内的同名 `pp-*` 贴图。[中心线数据](../tracks/pinabashi/PinabashiRoute.json)

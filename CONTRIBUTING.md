@@ -1,7 +1,5 @@
 # 构建与导出
 
-环境版本、构建、测试和导出都在本文件。
-
 ## Godot 和 .NET
 
 场景用 Godot 4.7.2 .NET 版打开。用 VS Code 编辑 C# 时，打开仓库根目录和 `Racing.slnx`。游戏与规则库的目标框架都是 `net11.0`，仓库选择 SDK 11.0.100 或同一功能带的后续补丁。工程配置见 [global.json](global.json) 和 [Racing.Game.csproj](game/Racing.Game.csproj)。
@@ -41,9 +39,11 @@ godot --headless --path game res://tests/VehicleRegression.tscn
 dotnet run --project tests/Racing.RulesCheck
 ```
 
-## 资产规范
+检查 AI 车手展示时，准备一个持续给油的测试模型包，将车手文件夹路径作为场景参数传入。场景会加载模型并发车，720 个物理帧后检查车辆是否移动超过 2 米。数值模型可加 `--headless`，视觉模型需要渲染追尾画面。
 
-车辆 GLB 按米制整理，根缩放 `(1,1,1)`，Godot 前方 `-Z`、上方 `+Y`，车漆材质名为 `paint`。入库来源与许可写在 [ATTRIBUTION.md](game/assets/ATTRIBUTION.md)。
+```sh
+godot --path game res://tests/DriverShowcaseRegression.tscn -- "/path/to/driver-folder"
+```
 
 ## 桌面导出
 

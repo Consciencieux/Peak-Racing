@@ -1,20 +1,16 @@
 # 功能目录
 
-本文件登记玩家可见的功能和玩家看到的结果，每条给出入口代码。判罚判据、容差和调校参数在[游戏架构](ARCHITECTURE.md)，构建与导出在[构建与导出](../CONTRIBUTING.md)。
-
 ## 比赛
 
-| 功能 | 玩家看到的结果 | 入口 |
-| --- | --- | --- |
-| 赛道选择 | 可选 Street 1 或 Pinabashi Park | [CircuitDefinition.cs](../game/tracks/CircuitDefinition.cs) |
-| 快速比赛 | 玩家和七名电脑车手同场，显示名次 | [RaceSession.cs](../game/racing/RaceSession.cs) |
-| AI 车手展示 | 在比赛设置中选择「AI 车手展示」，导入训练导出的模型文件夹。模型接管玩家车辆参加八车比赛，镜头继续跟随这辆车，可以暂停；数值车手还可切换视角 | [比赛设置](../game/app/GameRoot.cs)、[车手模型](../game/racing/PolicyDriver.cs) |
-| 计时赛 | 单独发车，不显示名次，只记录圈速 | [RaceSession.cs](../game/racing/RaceSession.cs) |
-| 圈数 | 赛前可选；重赛沿用本场赛道、赛制和圈数 | [GameRoot.cs](../game/app/GameRoot.cs) |
-| 发车 | 倒数结束后车辆起步，仪表提示「发车」 | [RaceSession.cs](../game/racing/RaceSession.cs)、[RaceHud.cs](../game/racing/RaceHud.cs) |
-| 重置车辆 | 把车放回当前位置附近的路面并停稳，本圈不计成绩；附近没有空位时提示稍后再试 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs)、[RaceRules.cs](../src/Racing.Core/Racing/RaceRules.cs) |
+在比赛设置中选择 Street 1 或 Pinabashi Park，设定圈数和赛制。计时赛单独发车，挑战最佳圈速。快速比赛与七名电脑车手同场，按完赛用时加罚时排名。重赛沿用本场赛道、赛制和圈数。
 
-在「AI 车手展示」中，选包含 `model.json`、`observation.json` 和 `policy.onnx` 的导出文件夹。视觉车手观察玩家追尾视角的连续画面，数值车手使用赛道与车辆观测。游戏识别模型的键盘或手柄操作方式，使用训练时的自动挡和车辆辅助设置。展示成绩单独显示在本场结果中。
+倒数结束、仪表提示「发车」后起步。正向通过起跑线开始计时。撞墙、从弯道内侧抄近路，或四轮持续驶离主路和路缘，都会使本圈成绩无效。快速比赛中，抄近路省下的时间还会计入罚时。重置车辆会把车放回附近路面并停稳，本圈成绩作废。附近没有空位时，游戏会提示稍后再试。
+
+### AI 车手展示
+
+在比赛设置的「赛制」中选择「AI 车手展示」，点「导入模型」，选择包含 `model.json`、`observation.json` 和 `policy.onnx` 的车手文件夹。看到「已导入」和车手名称后，点「开始比赛」。还没有模型时，可用 [tiny-racing-policies 训练并导出车手](https://github.com/Consciencieux/tiny-racing-policies#评价与导出)。
+
+模型接管你的车，与七名电脑车手比赛。游戏按模型记录的键盘或手柄方式驾驶，并使用训练时的自动挡与车辆辅助设置。你可以暂停观看。数值车手允许切换视角，视觉车手要看追尾画面，镜头固定在车后。展示成绩只在本场结算中显示。
 
 ## 默认操作
 
@@ -30,46 +26,32 @@
 | 重置车辆 | R | 按下左摇杆 |
 | 暂停 | Esc | 菜单键 |
 
-自动换挡时，刹车键同时负责刹车和倒车。前进中按住它会减速，停稳后继续按住就挂入倒挡后退。倒车时两个键对调，刹车键变成后退油门，油门键变成刹车；停稳后按住油门键，车辆回到前进挡。键位与踏板映射见[键位设置](../game/input/InputBindings.cs)和[踏板映射](../game/input/PlayerDrivingInput.cs)。
+自动挡前进时按住制动会减速，停稳后继续按住就会倒车。倒车时按油门键制动，停稳后继续按住即可前进。在设置的「键盘与手柄」中可以改键、调手柄死区或恢复默认键位。
 
 ## 驾驶辅助
 
-| 功能 | 玩家看到的结果 | 入口 |
-| --- | --- | --- |
-| 预设「标准」 | 开启全部辅助，接近弯道时自动收油并补制动 | [GameRoot.cs](../game/app/GameRoot.cs) |
-| 预设「手动刹车」 | 其他辅助全开，关掉弯前自动刹车；需要减速时只提示，不替你踩 | [GameRoot.cs](../game/app/GameRoot.cs) |
-| 自动换挡 | 关闭后由玩家自行升降挡，电脑车手同样参考车速和轮速换挡 | [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
-| 防抱死、牵引力控制、稳定辅助 | 关闭后相应干预停止 | [vehicle.gd](../game/addons/gevp/scripts/vehicle.gd) |
-| 转向辅助 | 车速越高，同样的输入打到的前轮角越小；关闭后可以打到车型的最大转角 | [road_gt.tscn](../game/vehicles/cars/road_gt.tscn) |
-| 弯前自动刹车 | 有冲出路面的趋势时补充制动，并按需收油 | [RaceSession.Driving.cs](../game/racing/RaceSession.Driving.cs) |
-| 刹车提示 | 辅助算出的刹车比玩家踩得重时，仪表显示「自动刹车」；关掉自动刹车后，同一个判断只显示「刹车」 | [RaceHud.cs](../game/racing/RaceHud.cs) |
+「标准」预设开启全部辅助。「手动刹车」保留刹车提示和其他辅助，入弯时由你控制踏板。选择预设会恢复对应的开关组合。自行调整后，如果组合与两个预设都不同，预设栏会显示「自定义」。
 
-选择任一预设会把开关恢复成该预设的组合。改动任一开关后，预设一栏显示「自定义」；它只表示当前组合不是预设，不能选中。[GameRoot.cs](../game/app/GameRoot.cs)
+| 设置 | 驾驶效果 |
+| --- | --- |
+| 自动换挡 | 关闭后需要自行升降挡 |
+| 防抱死（ABS） | 制动时抑制车轮抱死 |
+| 牵引力控制（TCS） | 加速时减少驱动轮空转 |
+| 稳定辅助 | 车辆侧滑、转动过快时帮助稳定车身 |
+| 转向辅助 | 车速越高，可用转角越小。关闭后可用车型的最大转角 |
+| 弯前自动刹车 | 接近弯道或有冲出路面的趋势时，按需收油、制动 |
+| 刹车提示 | 建议的制动力超过你踩下的力度时，仪表显示「自动刹车」。关闭弯前自动刹车后，提示为「刹车」 |
 
-## 比赛界面
+## 视角、仪表与声音
 
-| 功能 | 玩家看到的结果 | 入口 |
-| --- | --- | --- |
-| 车速、挡位、转速 | 追尾、车头和保险杠视角显示在右下角；座舱视角由车内仪表显示 | [RaceHud.cs](../game/racing/RaceHud.cs)、[VehicleVisual.cs](../game/vehicles/VehicleVisual.cs) |
-| 圈数 | 显示当前圈和总圈数，例如「第 1/3 圈」 | [RaceHud.cs](../game/racing/RaceHud.cs) |
-| 名次 | 快速比赛显示，完赛后隐藏 | [RaceHud.cs](../game/racing/RaceHud.cs) |
-| 圈速 | 本圈用时、最佳圈速，罚时单独一行 | [RaceHud.cs](../game/racing/RaceHud.cs) |
-| 暂停 | 显示继续、退出比赛和赛中键位；切到其他窗口时自动暂停 | [RaceHud.cs](../game/racing/RaceHud.cs)、[RaceSession.cs](../game/racing/RaceSession.cs) |
-| 提示 | 逆行、超出赛道、抄近路、撞墙、驶入维修通道、重置车辆、附近有车 | [RaceRules.cs](../src/Racing.Core/Racing/RaceRules.cs) |
-| 结算 | 显示本场最佳有效圈速或名次、罚时，可重赛、返回比赛设置或主菜单 | [GameRoot.cs](../game/app/GameRoot.cs) |
+可在追尾、座舱、车头和保险杠视角间循环切换。刹车时画面略微拉近，转弯时略向弯外偏。车外视角的右下角显示车速、挡位和转速。座舱内可从车内仪表读取这些信息，方向盘随前轮转动，中央后视镜显示车后路况。
 
-## 视角与车辆呈现
+仪表显示当前圈、总圈数、本圈用时和最佳圈速，罚时单独列出。竞速时还显示名次。逆行、驶出赛道、抄近路、撞墙、驶入维修通道或重置车辆时会出现相应提示。暂停菜单可查看赛中键位、继续或退出比赛，切到其他窗口时游戏会自动暂停。
 
-追尾、座舱、车头、保险杠四种视角按切换键循环。刹车时画面略微拉近，转弯时略向弯外偏。座舱视角里方向盘随前轮转动，车内仪表显示车速、挡位和转速，中央后视镜显示车后路况。车尾示宽灯常亮，制动时变亮，倒车时点亮白色倒车灯。参赛车辆共用 Road GT，快速比赛用不同车漆区分。镜头与车辆呈现见[ChaseCamera.cs](../game/racing/ChaseCamera.cs)和[VehicleVisual.cs](../game/vehicles/VehicleVisual.cs)。
+参赛车辆共用 Road GT，以车漆区分。车尾示宽灯常亮，制动时变亮，倒车时亮起白灯。每辆车的引擎声都来自该车的位置，加速、收油和换挡时音色随之变化。设置页可调音量和切换全屏。
 
 ## 成绩与存档
 
-| 功能 | 玩家看到的结果 | 入口 |
-| --- | --- | --- |
-| 最佳圈速 | 按赛道和赛制分别记录，赛前和结算页显示 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
-| 存档 | 设置和成绩保存在本机，读取失败时主菜单提示并提供清除存档 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
-| 保存失败 | 主菜单说明本次设置和成绩没有保存 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
-| 恢复备份 | 主存档读不出时使用备份，并说明已恢复 | [ProfileStore.cs](../game/persistence/ProfileStore.cs) |
-| 引擎声 | 每辆车都有独立的引擎声。加速、收油和换挡时，音色随转速和油门变化 | [EngineAudio.cs](../game/vehicles/EngineAudio.cs) |
-| 显示器与音量 | 设置页提供全屏和音量 | [GameRoot.cs](../game/app/GameRoot.cs) |
-| 键位 | 设置页可改键盘和手柄键位、调手柄死区、恢复默认 | [GameRoot.cs](../game/app/GameRoot.Controls.cs)、[InputBindings.cs](../game/input/InputBindings.cs) |
+结算页显示本场最佳有效圈速，竞速时还显示名次和罚时。你可以重赛、返回比赛设置或回主菜单。计时赛和快速比赛的最佳有效圈速按赛道、赛制分别保存在本机，可在下次赛前查看。
+
+设置也保存在本机。保存失败时主菜单会提示。主存档读不出时，游戏尝试恢复备份并告知结果；无法恢复时，可以从菜单清除损坏的存档。
