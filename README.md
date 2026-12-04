@@ -2,6 +2,10 @@
 
 Peak Racing 是一款离线桌面赛车游戏。驾驶 Road GT 在 Street 1 或 Pinabashi Park 挑战圈速，也可以和七名电脑车手比赛。支持键盘和手柄。
 
+## AI车手训练
+
+可以用 [tiny-racing-policies](https://github.com/Consciencieux/tiny-racing-policies)训练 AI 驾驶车手。在比赛设置里选「AI 车手展示」，导入该文件夹。游戏按模型里记录的键盘或手柄方式，把转向和踏板送进玩家原来的驾驶输入。展示时的操作和成绩见[功能目录](docs/FEATURES.md#比赛)。
+
 ## 运行
 
 用 Godot .NET 版编辑器打开 `game/project.godot`，等资源导入完成后按 F5。安装版本、构建、测试和导出步骤见[构建与导出](CONTRIBUTING.md)。
